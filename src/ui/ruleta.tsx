@@ -10,10 +10,12 @@ const N = COMODIN.length;
 const SEG = 360 / N;
 
 // Línea de tiempo (ms desde que empezó la ronda). La comparten los dos dispositivos.
-const INTRO = 700;
-const SPIN = 3300;
+export const INTRO = 700;
+export const SPIN = 3300;
 const SHOW = 1500;
-const startOf = (k: number) => INTRO + k * (SPIN + SHOW);
+export const startOf = (k: number) => INTRO + k * (SPIN + SHOW);
+export const SEG_DEG = SEG;
+export const SPIN_EASE = [0.15, 0.6, 0.1, 1] as const;
 
 function arc(i: number, r = 48) {
   const a0 = ((i * SEG - 90) * Math.PI) / 180;
@@ -22,7 +24,7 @@ function arc(i: number, r = 48) {
 }
 
 /** Ángulo final de la ruleta para que el resultado quede bajo la gota de tinta. */
-const target = (k: number, res: number) => 360 * 6 * (k + 1) - (res * SEG + SEG / 2);
+export const target = (k: number, res: number) => 360 * 6 * (k + 1) - (res * SEG + SEG / 2);
 
 export function Ruleta({ state }: { state: State }) {
   const r = state.ruleta;
@@ -65,7 +67,7 @@ export function Ruleta({ state }: { state: State }) {
         <motion.svg viewBox="0 0 100 100" className="wheel"
           initial={{ rotate: k === 1 ? target(0, r.results[0]) : 0 }}
           animate={{ rotate: elapsed >= startOf(k) ? target(k, r.results[k]) : k === 1 ? target(0, r.results[0]) : 0 }}
-          transition={{ duration: late ? 0 : SPIN / 1000, ease: [0.15, 0.6, 0.1, 1] }}>
+          transition={{ duration: late ? 0 : SPIN / 1000, ease: [...SPIN_EASE] }}>
           {SHORT.map((name, i) => {
             const dark = i % 2 === 0;
             const mid = i * SEG + SEG / 2;

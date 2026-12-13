@@ -253,7 +253,7 @@ p { margin: 0; line-height: 1.5; }
 .topbar { display: flex; justify-content: space-between; align-items: center; width: 100%; }
 .topbar .mini-logo { font-size: 26px; }
 
-.deseo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.deseo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
 .deseo-grid button { position: relative; aspect-ratio: 63/88; border: 0; padding: 0; background: none; cursor: pointer; }
 .final-card { width: min(70vw, 280px); font-size: 17px; box-shadow: var(--shadow); }
 
@@ -317,3 +317,5 @@ button[data-tip], .deck[data-tip], [role=checkbox][data-tip] { cursor: pointer; 
 .handoff-in { position: relative; width: min(84vw, 340px); aspect-ratio: 1; display: grid; place-items: center; }
 .handoff-in svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(6px 6px 0 #8d8678); }
 .handoff-tx { position: relative; color: var(--paper); text-align: center; padding: 0 30px; }
+
+.sound-float { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 50; }

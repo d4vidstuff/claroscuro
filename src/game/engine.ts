@@ -46,6 +46,10 @@ export interface GameEvent {
   text?: string;
   coin?: 'cara' | 'ceca';
   by?: P;
+  /** Para los sonidos: cómo se resolvió la carta y de qué nivel era, o qué comodín se jugó. */
+  how?: 'done' | 'reject' | 'pase' | 'escudo';
+  level?: Level;
+  cid?: number;
 }
 
 export interface State {
@@ -224,22 +228,22 @@ export function apply(prev: State, a: Action, by: P): State | null {
         const list: { p: P; delta: number }[] = [{ p: c.owner, delta: pts }];
         if (c.mods.mirror) list.push({ p: other(c.owner), delta: LEVELS[c.level].pts });
         addScore(s, list);
-        e = ev({ kind: 'score', scores: list, by });
+        e = ev({ kind: 'score', scores: list, by, how: 'done', level: c.level });
       } else if (a.how === 'pase') {
         if (doer.pases <= 0) return null;
         doer.pases--;
-        e = ev({ kind: 'pase', by, text: `${doer.name} usó un Pase` });
+        e = ev({ kind: 'pase', by, text: `${doer.name} usó un Pase`, how: 'pase', level: c.level });
       } else if (a.how === 'escudo') {
         const i = doer.hand.indexOf(C.ESCUDO);
         if (i < 0) return null;
         doer.hand.splice(i, 1);
         s.discard.comodin.push(C.ESCUDO);
-        e = ev({ kind: 'comodin', by, text: `${doer.name} se cubrió con el Escudo` });
+        e = ev({ kind: 'comodin', by, text: `${doer.name} se cubrió con el Escudo`, how: 'escudo', cid: C.ESCUDO, level: c.level });
       } else {
         const to = other(c.doer);
         const list = [{ p: to, delta: LEVELS[c.level].pts }];
         addScore(s, list);
-        e = ev({ kind: 'score', scores: list, by, text: `${doer.name} rechazó la carta` });
+        e = ev({ kind: 'score', scores: list, by, text: `${doer.name} rechazó la carta`, how: 'reject', level: c.level });
       }
       if (afterScore(s)) { s.event = e; return s; }
       s.event = maybeUnlock(s, e);
@@ -275,13 +279,13 @@ export function apply(prev: State, a: Action, by: P): State | null {
       s.discard.comodin.push(a.id);
       const m = s.mods[by];
       const name = COMODIN[a.id].n;
-      let e: GameEvent = ev({ kind: 'comodin', by, text: `${me.name} jugó ${name}` });
+      let e: GameEvent = ev({ kind: 'comodin', by, text: `${me.name} jugó ${name}`, cid: a.id });
       switch (a.id) {
         case C.ROBO: {
           const take = Math.min(2, opp!.score);
           const list = [{ p: by, delta: take }, { p: other(by), delta: -take }];
           addScore(s, list);
-          e = ev({ kind: 'score', scores: list, by, text: `${me.name} robó ${take} puntos` });
+          e = ev({ kind: 'score', scores: list, by, text: `${me.name} robó ${take} puntos`, cid: a.id });
           break;
         }
         case C.DELEGAR: m.delegate = true; break;
@@ -291,19 +295,19 @@ export function apply(prev: State, a: Action, by: P): State | null {
         case C.PRENDA: {
           const list = [{ p: 0 as P, delta: 1 }, { p: 1 as P, delta: 1 }];
           addScore(s, list);
-          e = ev({ kind: 'score', scores: list, by, text: 'Prenda en juego: los dos se quitan una' });
+          e = ev({ kind: 'score', scores: list, by, text: 'Prenda en juego: los dos se quitan una', cid: a.id });
           break;
         }
         case C.ORDENES: {
           s.orders = { by, until: Date.now() + 3 * 60 * 1000 };
-          e = ev({ kind: 'orders', by, text: `${opp!.name} queda a las órdenes de ${me.name}` });
+          e = ev({ kind: 'orders', by, text: `${opp!.name} queda a las órdenes de ${me.name}`, cid: a.id });
           break;
         }
         case C.MONEDA: {
           const cara = Math.random() < 0.5;
           const list = [{ p: cara ? by : other(by), delta: 3 }];
           addScore(s, list);
-          e = ev({ kind: 'coin', coin: cara ? 'cara' : 'ceca', scores: list, by });
+          e = ev({ kind: 'coin', coin: cara ? 'cara' : 'ceca', scores: list, by, cid: a.id });
           break;
         }
       }

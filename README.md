@@ -9,7 +9,7 @@ Dos formas de jugar:
 
 ## Cómo se juega
 
-- Tres mazos: **○ Claro** (suave, 1 punto), **◐ Penumbra** (picante, 2) y **● Oscuro** (+18, 3).
+- Tres mazos de 36 cartas: **○ Claro** (suave, 1 punto), **◐ Penumbra** (picante, 2) y **● Oscuro** (+18, 3). Más 9 comodines y 15 Deseos.
 - En tu turno elegís un mazo y cumplís la carta. Si no querés, usás un **Pase** (3 por jugador) o la rechazás y tu pareja suma los puntos.
 - El mazo Oscuro se abre cuando alguien llega a **8 puntos**.
 - **Ronda comodín:** al empezar y cada 3 rondas, una ruleta gira sola para cada jugador y le da un **Comodín**.
@@ -23,6 +23,7 @@ Al pasar el cursor por encima de cualquier elemento aparece una explicación cor
 - Vite + React + TypeScript
 - [PeerJS](https://peerjs.com) (WebRTC): conexión directa entre los dos navegadores, sin base de datos. El anfitrión guarda el estado oficial de la partida y lo reparte; si alguien recarga la página, se reconecta solo.
 - framer-motion para las transiciones de tinta y las animaciones.
+- Sonidos sintetizados en vivo con Web Audio (`src/sound/`): no hay archivos de audio. Se pueden silenciar con el botón del parlante.
 
 ## Desarrollo
 

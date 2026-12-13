@@ -75,6 +75,78 @@ export const CLARO: LevelCard[] = [
  {
   "k": "R",
   "t": "Besale la mano, la muñeca y el cuello, en ese orden, despacio."
+ },
+ {
+  "k": "V",
+  "t": "¿Qué canción te hace pensar en mí?"
+ },
+ {
+  "k": "V",
+  "t": "¿En qué momento exacto supiste que te gustaba?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué cosa mía extrañás cuando no estamos juntos?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué cita nuestra repetirías mañana mismo?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué parte de mi cara te gusta mirar cuando no me doy cuenta?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué apodo secreto me pusiste en tu cabeza?"
+ },
+ {
+  "k": "V",
+  "t": "Si pudieras besarme en cualquier lugar del mundo, ¿dónde sería?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué gesto mío te desarma por completo?"
+ },
+ {
+  "k": "R",
+  "t": "Dale tres besos lentos: en la frente, en la nariz y en el mentón."
+ },
+ {
+  "k": "R",
+  "t": "Acariciale el pelo durante 1 minuto sin decir nada."
+ },
+ {
+  "k": "R",
+  "t": "Decile al oído, bien bajito, qué es lo que más te gusta de su sonrisa."
+ },
+ {
+  "k": "R",
+  "t": "Tomale la mano y besale cada uno de los dedos."
+ },
+ {
+  "k": "R",
+  "t": "Abrazale por la espalda durante 30 segundos."
+ },
+ {
+  "k": "R",
+  "t": "Hacé una pose sexy exagerada y aguantala 10 segundos sin reírte."
+ },
+ {
+  "k": "R",
+  "t": "Dale un beso de esquimal y después uno de verdad."
+ },
+ {
+  "k": "R",
+  "t": "Imitá cómo te mira tu pareja cuando quiere algo."
+ },
+ {
+  "k": "R",
+  "t": "Masajeale los pies durante 1 minuto."
+ },
+ {
+  "k": "R",
+  "t": "Escribile con el dedo en la palma de la mano algo que le harías más tarde."
  }
 ];
 
@@ -150,6 +222,78 @@ export const PENUMBRA: LevelCard[] = [
  {
   "k": "R",
   "t": "Recorré su espalda con la punta de los dedos, de arriba abajo, durante 1 minuto."
+ },
+ {
+  "k": "V",
+  "t": "¿Qué prenda mía te gustaría sacarme ahora mismo?"
+ },
+ {
+  "k": "V",
+  "t": "¿Cuándo fue la vez que más ganas me tuviste y no te animaste a decirlo?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué parte de mi cuerpo es la que más te gusta besar?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué te gustaría que te susurre mientras lo hacemos?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué es lo más atrevido que te imaginaste haciendo conmigo esta semana?"
+ },
+ {
+  "k": "V",
+  "t": "¿Preferís que te provoque despacio o que vaya directo? Explicá por qué."
+ },
+ {
+  "k": "R",
+  "t": "Besale el lóbulo de la oreja y bajá por el cuello hasta el hombro."
+ },
+ {
+  "k": "R",
+  "t": "Sacale una prenda sin usar las manos. Tenés 30 segundos."
+ },
+ {
+  "k": "R",
+  "t": "Recorré sus labios con un dedo y después con los tuyos."
+ },
+ {
+  "k": "R",
+  "t": "Dale un beso apasionado de 20 segundos contra la pared."
+ },
+ {
+  "k": "R",
+  "t": "Tu pareja se acuesta boca abajo: besale la espalda de abajo hacia arriba."
+ },
+ {
+  "k": "R",
+  "t": "Bailale de forma sensual una canción entera que elija tu pareja."
+ },
+ {
+  "k": "R",
+  "t": "Mordisqueale suavemente el labio de abajo."
+ },
+ {
+  "k": "R",
+  "t": "Sentale en tu regazo y besale el cuello mientras le abrazás la cintura."
+ },
+ {
+  "k": "R",
+  "t": "Con los ojos vendados, adiviná qué parte de su cuerpo estás tocando con la boca. Tenés tres intentos."
+ },
+ {
+  "k": "R",
+  "t": "Quitate dos prendas mientras tu pareja te mira sin poder tocarte."
+ },
+ {
+  "k": "R",
+  "t": "Soplale suavemente el cuello y el pecho durante 30 segundos."
+ },
+ {
+  "k": "R",
+  "t": "Pasale la lengua por el cuello una sola vez, bien lento."
  }
 ];
 
@@ -225,6 +369,78 @@ export const OSCURO: LevelCard[] = [
  {
   "k": "R",
   "t": "Elegí en qué lugar de la casa termina esta noche y llevale de la mano."
+ },
+ {
+  "k": "V",
+  "t": "¿Qué es lo que más te gusta que te haga en la cama? Con detalles."
+ },
+ {
+  "k": "V",
+  "t": "¿Qué posición querés probar que todavía no probamos?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué recuerdo nuestro en la cama te sigue calentando cuando lo pensás?"
+ },
+ {
+  "k": "V",
+  "t": "¿Qué palabra o frase querés que te diga en el momento justo?"
+ },
+ {
+  "k": "R",
+  "t": "Quedate sin ropa de la cintura para abajo durante 2 turnos."
+ },
+ {
+  "k": "R",
+  "t": "Tu pareja elige dónde besarte durante 1 minuto. No te podés mover."
+ },
+ {
+  "k": "R",
+  "t": "Desnúdense los dos por completo, una prenda por vez, alternando."
+ },
+ {
+  "k": "R",
+  "t": "Recorré su cuerpo con un hielo durante 1 minuto. Donde se derrita, besás."
+ },
+ {
+  "k": "R",
+  "t": "Atale las manos detrás de la espalda con una prenda hasta tu próximo turno."
+ },
+ {
+  "k": "R",
+  "t": "Lamé algo dulce (crema, chocolate o miel) del lugar de su cuerpo que tu pareja elija."
+ },
+ {
+  "k": "R",
+  "t": "Durante 2 minutos solo podés usar la boca. Las manos, quietas."
+ },
+ {
+  "k": "R",
+  "t": "Tu pareja te guía la mano por su cuerpo durante 1 minuto. Vos solo obedecés."
+ },
+ {
+  "k": "R",
+  "t": "Hacé un baile erótico encima de tu pareja durante una canción entera."
+ },
+ {
+  "k": "R",
+  "t": "Susurrale con todo detalle lo que le vas a hacer cuando termine el juego. Mínimo 30 segundos."
+ },
+ {
+  "k": "R",
+  "t": "Provocale con la boca por encima de la ropa interior durante 30 segundos."
+ },
+ {
+  "k": "R",
+  "t": "Dejá que tu pareja te vende los ojos y te diga qué hacer durante 2 minutos."
+ },
+ {
+  "k": "R",
+  "t": "Elijan una de las fantasías confesadas y empiecen a cumplirla ahora, durante 2 minutos."
+ },
+ {
+  "k": "R",
+  "t": "Llevale a la ducha o a la cama: el próximo turno se juega ahí."
  }
 ];
 
@@ -303,5 +519,29 @@ export const DESEO: NamedCard[] = [
  {
   "n": "Vale comodín",
   "t": "Lo que quieras, cuando quieras. Válido por 7 días."
+ },
+ {
+  "n": "Noche de spa",
+  "t": "Velas, aceites y masajes de manos y pies, todo para vos."
+ },
+ {
+  "n": "Cena a tu elección",
+  "t": "Tu pareja cocina o te invita lo que vos quieras."
+ },
+ {
+  "n": "Dormir abrazados",
+  "t": "Una noche entera de cucharita, sin soltarse."
+ },
+ {
+  "n": "Juego de roles",
+  "t": "Elegís un rol para cada uno y lo juegan esta noche."
+ },
+ {
+  "n": "Noche sin pantallas",
+  "t": "Una noche entera sin celulares, solo para ustedes."
+ },
+ {
+  "n": "Repetir la mejor",
+  "t": "Recrean juntos la mejor noche que tuvieron."
  }
 ];

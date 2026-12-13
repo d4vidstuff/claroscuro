@@ -8,6 +8,8 @@ import { CardBack, LevelCardView, NamedCardView } from './cards';
 import { Btn, Modal, RulesModal, stagger } from './common';
 import { Avatar, Dots, Moon, blobPath } from './ink';
 import { Ruleta } from './ruleta';
+import { SoundToggle } from './sound-toggle';
+import { sfx } from '../sound/sfx';
 
 const other = (p: P): P => (p === 0 ? 1 : 0);
 
@@ -254,6 +256,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       <motion.div className="topbar full" {...stagger(0)}>
         <span className="display mini-logo">Claroscuro</span>
         <div style={{ display: 'flex', gap: 10 }}>
+          <SoundToggle />
           <button className="icon-btn" aria-label="Reglas" data-tip="Ver las reglas." onClick={() => setRules(true)}>?</button>
           <button className="icon-btn" aria-label="Salir" data-tip="Salir de la partida." onClick={() => setLeave(true)}>✕</button>
         </div>
@@ -359,6 +362,7 @@ function Handoff({ state }: { state: State }) {
     if (first.current) { first.current = false; return; }
     if (state.phase !== 'turn') return;
     setShow(state.players[state.turn]!.name);
+    setTimeout(() => sfx.swish(), 250);
     const t = setTimeout(() => setShow(null), 1900);
     return () => clearTimeout(t);
   }, [state.turn, state.round]);

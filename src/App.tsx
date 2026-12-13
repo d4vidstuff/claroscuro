@@ -4,6 +4,9 @@ import { screenOf } from './game/engine';
 import { LocalRoom } from './net/local';
 import { Room, RoomSnapshot, normalizeCode } from './net/room';
 import { Effects } from './ui/effects';
+import { useClickSounds, useGameSounds } from './sound/director';
+import { sfx } from './sound/sfx';
+import { SoundToggle } from './ui/sound-toggle';
 import { Deco, InkCurtain, InkDefs } from './ui/ink';
 import { Final, Game, Home, Join, LocalSetup, Lobby, Pacto } from './ui/screens';
 import { TipLayer } from './ui/tips';
@@ -52,6 +55,7 @@ export default function App() {
     if (target === shown || busy.current) return;
     busy.current = true;
     setCurtain('cover');
+    sfx.ink();
     const t1 = setTimeout(() => { setShown(target); setCurtain('reveal'); }, 520);
     const t2 = setTimeout(() => { setCurtain('idle'); busy.current = false; }, 1100);
     return () => { clearTimeout(t1); clearTimeout(t2); busy.current = false; };
@@ -73,6 +77,8 @@ export default function App() {
   };
 
   const { state, me } = snap;
+  useGameSounds(state, me);
+  useClickSounds();
   let content: React.ReactNode = null;
   if (shown === 'home') content = <Home onCreate={(n) => setRoom(Room.host(n))} onJoin={() => setNav('join')} onLocal={() => setNav('local')}
     onResumeLocal={hasLocal && !room ? () => setRoom(LocalRoom.resume()) : undefined} />;
@@ -95,6 +101,7 @@ export default function App() {
       <Effects state={state} me={me} />
       <InkCurtain state={curtain} />
       <TipLayer />
+      {shown !== 'game' && <SoundToggle floating />}
     </div>
   );
 }
