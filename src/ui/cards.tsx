@@ -38,7 +38,7 @@ const BACKS = {
   deseo: { s: '♥', l: 'Deseo' },
 };
 
-export function CardBack({ kind, style }: { kind: keyof typeof BACKS; style?: React.CSSProperties }) {
+export function CardBack({ kind, style, sub }: { kind: keyof typeof BACKS; style?: React.CSSProperties; sub?: string }) {
   const b = BACKS[kind];
   return (
     <div className={`back ${kind}`} style={style}>
@@ -46,6 +46,7 @@ export function CardBack({ kind, style }: { kind: keyof typeof BACKS; style?: Re
         <span className="bs">{b.s}</span>
         <span className="bn">Claroscuro</span>
         <span className="bl">{b.l}</span>
+        {sub && <span className="bsub">{sub}</span>}
       </div>
     </div>
   );

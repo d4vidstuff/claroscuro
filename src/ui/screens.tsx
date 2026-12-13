@@ -262,54 +262,66 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         </div>
       </motion.div>
 
-      <motion.div className="players full" {...stagger(1)}>
+      <motion.div className="score-bar" {...stagger(1)}>
         {(local ? [0, 1] as P[] : [me, opp]).map((p) => <PlayerPanel key={p} state={state} p={p} me={me} local={local} online={p === me || snap.partnerOnline} />)}
       </motion.div>
 
-      <motion.div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }} {...stagger(2)}>
+      <motion.div className="status-block" {...stagger(2)}>
         <AnimatePresence mode="wait">
           <motion.div key={state.turn + '-' + state.phase} className="status"
             initial={{ opacity: 0, y: 14, rotate: -3 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -14 }}>
-            {state.phase === 'ruleta' ? 'Ronda comodín' : local ? (state.phase === 'card' ? `Carta para ${state.players[state.card!.doer]!.name}` : `Turno de ${turnName}: elegí un mazo`) : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
+            {state.phase === 'ruleta' ? 'Ronda comodín' : local ? (state.phase === 'card' ? `Carta para ${state.players[state.card!.doer]!.name}` : `Turno de ${turnName}`) : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno') : `Turno de ${turnName}`}
+            {(local || state.turn === me) && state.phase === 'turn' && !state.orders && <span className="status-hint">elegí un mazo</span>}
           </motion.div>
         </AnimatePresence>
+        <div className="chips">
         {state.phase !== 'ruleta' && (() => {
           const n = turnsToRuleta(state);
           return (
             <span className="chip" data-tip={`Cada ${RULETA_EVERY / 2} rondas los dos giran la ruleta y ganan un comodín.`}>
-              ✦ Ronda comodín {n === 1 ? 'en el próximo turno' : `en ${n} turnos`}
+              ✦ Ruleta {n === 1 ? 'en el próximo turno' : `en ${n} turnos`}
             </span>
           );
         })()}
-        {modChips.length > 0 && <div className="chips">{modChips.map(([c, t]) => <span key={c} className="chip dark" data-tip={t}>{c}</span>)}</div>}
+        {modChips.map(([c, t]) => <span key={c} className="chip dark" data-tip={t}>{c}</span>)}
         {!local && !snap.partnerOnline && <span className="chip" data-tip="Cuando vuelva a abrir la página, la partida sigue donde quedó.">{state.players[opp]!.name} se desconectó. Esperando…</span>}
         {snap.status === 'reconnecting' && <span className="chip">Reconectando…</span>}
+        </div>
       </motion.div>
 
-      <motion.div className="decks" {...stagger(3)}>
-        {(['claro', 'penumbra', 'oscuro'] as Level[]).map((lv, i) => {
-          const locked = lv === 'oscuro' && !state.unlocked;
-          const can = myTurn && !locked && !state.orders;
-          const L = LEVELS[lv];
-          const desc = lv === 'claro' ? 'Cartas suaves para entrar en clima.' : lv === 'penumbra' ? 'Cartas picantes: besos, prendas y confesiones.' : 'Cartas +18, las que más puntos dan.';
-          const why = locked ? ` Se abre cuando alguien llegue a ${UNLOCK} puntos.` : !myTurn ? ' Esperá tu turno para sacar.' : state.orders ? ' Primero terminen «A tus órdenes».' : ' Tocá para sacar una carta.';
-          return (
-            <motion.button key={lv} className="deck" aria-disabled={!can} aria-label={`Mazo ${L.name}`}
-              data-tip={`${L.sym} ${L.name}: ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}. ${desc}${why}`}
-              whileHover={can ? { y: -8, rotate: i === 1 ? 0 : i ? 3 : -3 } : undefined} whileTap={can ? { scale: 0.92 } : undefined}
-              animate={can ? { y: [0, -4, 0] } : { y: 0 }} transition={can ? { duration: 1.6, repeat: Infinity, delay: i * 0.2 } : undefined}
-              onClick={() => can && room.dispatch({ type: 'draw', level: lv })}>
-              <span className="stack" /><span className="stack" />
-              <CardBack kind={lv} style={{ boxShadow: 'var(--shadow-sm)', opacity: locked ? 0.3 : 1, filter: locked ? 'blur(1.5px)' : undefined }} />
-              {locked && <span className="lock"><div>🔒<br />Se abre<br />a los {UNLOCK}</div></span>}
-            </motion.button>
-          );
-        })}
+      <motion.div className="fan-area" {...stagger(3)}>
+        <div className="fan">
+          {(['claro', 'penumbra', 'oscuro'] as Level[]).map((lv, i) => {
+            const locked = lv === 'oscuro' && !state.unlocked;
+            const can = myTurn && !locked && !state.orders;
+            const L = LEVELS[lv];
+            const desc = lv === 'claro' ? 'Cartas suaves para entrar en clima.' : lv === 'penumbra' ? 'Cartas picantes: besos, prendas y confesiones.' : 'Cartas +18, las que más puntos dan.';
+            const why = locked ? ` Se abre cuando alguien llegue a ${UNLOCK} puntos.` : !myTurn ? ' Esperá tu turno para sacar.' : state.orders ? ' Primero terminen «A tus órdenes».' : ' Tocá para sacar una carta.';
+            const rot = (i - 1) * 9;
+            return (
+              <motion.button key={lv} className={`deck fan-${i} ${can ? 'can' : ''}`} aria-disabled={!can} aria-label={`Mazo ${L.name}`}
+                data-tip={`${L.sym} ${L.name}: ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}. ${desc}${why}`}
+                style={{ zIndex: i === 1 ? 3 : i === 2 ? 2 : 1 }}
+                initial={{ rotate: rot, y: i === 1 ? -10 : 10, scale: i === 1 ? 1.06 : 0.97 }}
+                animate={{ rotate: rot, y: i === 1 ? -10 : 10, scale: i === 1 ? 1.06 : 0.97 }}
+                whileHover={can ? { y: (i === 1 ? -10 : 10) - 18, rotate: rot * 0.5, scale: 1.08, zIndex: 5 } : undefined}
+                whileTap={can ? { scale: 0.94 } : undefined}
+                onClick={() => can && room.dispatch({ type: 'draw', level: lv })}>
+                <span className="stack" /><span className="stack" />
+                <CardBack kind={lv} sub={`${L.tag} · ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}`}
+                  style={{ opacity: locked ? 0.3 : 1, filter: locked ? 'blur(1.5px)' : undefined }} />
+                {locked && <span className="lock"><div>🔒<br />Se abre<br />a los {UNLOCK}</div></span>}
+              </motion.button>
+            );
+          })}
+        </div>
       </motion.div>
 
-      <motion.div {...stagger(4)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="eyebrow" data-tip="Cartas de poder. Se juegan en tu turno, antes de sacar carta." style={{ alignSelf: 'flex-start' }}>{local ? `Comodines de ${pl.name}` : 'Tus comodines'}</div>
-        {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>No tenés comodines. En la próxima Ronda comodín girás la ruleta y ganás uno.</p> : (
+      <motion.div className="hand-row" {...stagger(4)}>
+        <div className="hand-label" data-tip="Cartas de poder. Se juegan en tu turno, antes de sacar carta.">
+          <span className="s">✦</span>{local ? `Comodines de ${pl.name}` : 'Tus comodines'}
+        </div>
+        {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 13 }}>Ninguno todavía: salen en la Ronda comodín.</p> : (
           <div className="hand">
             {pl.hand.map((id, i) => (
               <motion.button key={id + '-' + i} className="mini" data-tip={COMODIN[id].t} onClick={() => setPick(id)}
@@ -390,18 +402,24 @@ function PlayerPanel({ state, p, me, online, local }: { state: State; p: P; me: 
   const pl = state.players[p]!;
   const active = state.turn === p && (state.phase === 'turn' || state.phase === 'card');
   return (
-    <motion.div className={`pl ${active ? 'active' : ''}`} data-player={p} animate={{ rotate: active ? (p === me ? -1.2 : 1.2) : 0, scale: active ? 1.02 : 1 }}>
-      {!local && <span className={`online ${online ? 'on' : ''}`} data-tip={online ? 'Conectado/a.' : 'Desconectado/a. Esperando que vuelva.'} />}
-      <div className="nm">{pl.name}{p === me && !local ? ' (vos)' : ''}</div>
-      <motion.div data-tip={`Puntos de ${pl.name}. Gana quien llegue primero a ${WIN}.`} className="sc" key={pl.score} initial={{ scale: 1.5, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>
-        {pl.score}<small>/ {WIN}</small>
-      </motion.div>
-      <div className="track" data-tip={`Camino a ${WIN}. La marca gruesa es el ${UNLOCK}: ahí se abre el mazo Oscuro.`}>
-        {Array.from({ length: WIN }, (_, i) => <i key={i} className={`${i < pl.score ? 'f' : ''} ${i === UNLOCK - 1 ? 'u' : ''}`} />)}
+    <motion.div className={`sp ${active ? 'active' : ''}`} data-player={p} animate={{ scale: active ? 1.03 : 1, rotate: active ? (p === 0 ? -1 : 1) : 0 }}>
+      <div className="sp-top">
+        <span className="nm">
+          {!local && <span className={`online ${online ? 'on' : ''}`} data-tip={online ? 'Conectado/a.' : 'Desconectado/a. Esperando que vuelva.'} />}
+          {pl.name}{p === me && !local ? ' (vos)' : ''}
+        </span>
+        <motion.span className="sc" key={pl.score} data-tip={`Puntos de ${pl.name}. Gana quien llegue primero a ${WIN}.`}
+          initial={{ scale: 1.6, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 12 }}>
+          {pl.score}<small>/{WIN}</small>
+        </motion.span>
       </div>
-      <div className="meta">
-        <span data-tip={`Pases: ${pl.pases}. Sirven para saltear una carta sin penalidad.`}>{'✕'.repeat(pl.pases)}{pl.pases === 0 ? 'Sin pases' : ''}</span>
-        <span data-tip={`Comodines en la mano: ${pl.hand.length}.`}>✦ {pl.hand.length}</span>
+      <div className="bar" data-tip={`Camino a ${WIN}. La marca es el ${UNLOCK}: ahí se abre el mazo Oscuro.`}>
+        <motion.i animate={{ width: `${Math.min(100, (pl.score / WIN) * 100)}%` }} transition={{ type: 'spring', stiffness: 120, damping: 18 }} />
+        <b style={{ left: `${(UNLOCK / WIN) * 100}%` }} />
+      </div>
+      <div className="sp-meta">
+        <span data-tip={`Pases: ${pl.pases}. Sirven para saltear una carta sin penalidad.`}>{pl.pases ? '✕'.repeat(pl.pases) : 'sin pases'}</span>
+        <span data-tip={`Comodines en la mano: ${pl.hand.length}.`}>✦{pl.hand.length}</span>
       </div>
     </motion.div>
   );
