@@ -8,7 +8,7 @@ import { useClickSounds, useGameSounds } from './sound/director';
 import { sfx } from './sound/sfx';
 import { SoundToggle } from './ui/sound-toggle';
 import { Deco, InkCurtain, InkDefs } from './ui/ink';
-import { Final, Game, Home, Join, LocalSetup, Lobby, Pacto } from './ui/screens';
+import { CreateSetup, Final, Game, Home, Join, LocalSetup, Lobby, Pacto } from './ui/screens';
 import { TipLayer } from './ui/tips';
 
 const EMPTY: RoomSnapshot = { state: null, me: null, status: 'idle', error: null, partnerOnline: false };
@@ -41,7 +41,8 @@ function resumeOnce(): AnyRoom | null {
 export default function App() {
   const urlCode = normalizeCode(new URLSearchParams(location.search).get('sala') || '');
   const [room, setRoom] = useState<AnyRoom | null>(() => resume());
-  const [nav, setNav] = useState<'home' | 'join' | 'local'>(urlCode ? 'join' : 'home');
+  const [nav, setNav] = useState<'home' | 'join' | 'local' | 'setup'>(urlCode ? 'join' : 'home');
+  const [hostName, setHostName] = useState('');
   const hasLocal = !!localStorage.getItem('cs-local');
   const snap = useRoomSnap(room);
 
@@ -80,9 +81,10 @@ export default function App() {
   useGameSounds(state, me);
   useClickSounds();
   let content: React.ReactNode = null;
-  if (shown === 'home') content = <Home onCreate={(n) => setRoom(Room.host(n))} onJoin={() => setNav('join')} onLocal={() => setNav('local')}
+  if (shown === 'home') content = <Home onCreate={(n) => { setHostName(n); setNav('setup'); }} onJoin={() => setNav('join')} onLocal={() => setNav('local')}
     onResumeLocal={hasLocal && !room ? () => setRoom(LocalRoom.resume()) : undefined} />;
-  else if (shown === 'local') content = <LocalSetup onBack={() => setNav('home')} onStart={(a, b) => setRoom(LocalRoom.start(a, b))} />;
+  else if (shown === 'local') content = <LocalSetup onBack={() => setNav('home')} onStart={(a, b, o) => setRoom(LocalRoom.start(a, b, o))} />;
+  else if (shown === 'setup') content = <CreateSetup name={hostName} onBack={() => setNav('home')} onCreate={(o) => setRoom(Room.host(hostName, undefined, o))} />;
   else if (shown === 'join') content = <Join initialCode={urlCode} onBack={() => setNav('home')} onJoin={(n, c) => setRoom(Room.guest(n, c))} />;
   else if (shown === 'lobby' && room instanceof Room) content = <Lobby room={room} snap={snap} onLeave={leave} />;
   else if (shown === 'pacto' && room && state && me !== null && state.players[1]) content = <Pacto state={state} me={me} room={room} />;
@@ -92,7 +94,7 @@ export default function App() {
   return (
     <div className="app">
       <InkDefs />
-      {(shown === 'home' || shown === 'join' || shown === 'local' || shown === 'lobby') && <Deco />}
+      {(shown === 'home' || shown === 'join' || shown === 'local' || shown === 'setup' || shown === 'lobby') && <Deco />}
       <AnimatePresence mode="popLayout">
         <motion.div key={shown} className="screen" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.01 } }}>
           {content}

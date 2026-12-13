@@ -1,5 +1,5 @@
 import Peer, { DataConnection, PeerOptions } from 'peerjs';
-import { Action, apply, createState, newPlayer, P, RULETA_MS, State } from '../game/engine';
+import { Action, apply, createState, newPlayer, Options, P, RULETA_MS, SHOT_MS, State } from '../game/engine';
 
 const PREFIX = 'claroscuro-v1-';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -12,6 +12,8 @@ export interface RoomSnapshot {
   status: Status;
   error: string | null;
   partnerOnline: boolean;
+  /** Diferencia entre el reloj de este dispositivo y el del anfitrión (ms). */
+  offset?: number;
 }
 
 type Msg =
@@ -69,7 +71,7 @@ export class Room {
   private set(p: Partial<RoomSnapshot>) { this.snap = { ...this.snap, ...p }; this.listeners.forEach((f) => f()); }
 
   // ---------------- ANFITRIÓN ----------------
-  static host(name: string, code = makeCode()): Room {
+  static host(name: string, code = makeCode(), opts?: Options): Room {
     const r = new Room('host', code, name);
     const saved = localStorage.getItem('cs-host-' + code);
     let state: State;
@@ -78,7 +80,7 @@ export class Room {
       r.guestClient = localStorage.getItem('cs-host-guest-' + code);
       if (state.players[1]) state.players[1].connected = false;
     } else {
-      state = createState(code, name);
+      state = createState(code, name, opts);
     }
     r.set({ state, me: 0 });
     r.scheduleRuleta(state);
@@ -145,14 +147,22 @@ export class Room {
   private ruletaTimer: number | undefined;
   /** La ruleta gira sola: el anfitrión reparte los comodines cuando termina la animación. */
   private scheduleRuleta(s: State) {
-    if (this.role !== 'host' || s.phase !== 'ruleta' || !s.ruleta) return;
-    const n = s.ruleta.n;
-    clearTimeout(this.ruletaTimer);
-    this.ruletaTimer = window.setTimeout(() => this.dispatchAs({ type: 'ruletaDone', n }, 0), Math.max(300, s.ruleta.at + RULETA_MS - Date.now()));
+    if (this.role !== 'host') return;
+    if (s.phase === 'ruleta' && s.ruleta) {
+      const n = s.ruleta.n;
+      clearTimeout(this.ruletaTimer);
+      this.ruletaTimer = window.setTimeout(() => this.dispatchAs({ type: 'ruletaDone', n }, 0), Math.max(300, s.ruleta.at + RULETA_MS - Date.now()));
+    }
+    if (s.phase === 'shot' && s.shot) {
+      const n = s.shot.n;
+      clearTimeout(this.ruletaTimer);
+      this.ruletaTimer = window.setTimeout(() => this.dispatchAs({ type: 'shotDone', n }, 0), Math.max(300, s.shot.at + SHOT_MS - Date.now()));
+    }
   }
 
   private commit(s: State) {
-    if (s.phase === 'ruleta' && s.ruleta && s.ruleta.n !== this.snap.state?.ruleta?.n) this.scheduleRuleta(s);
+    s.now = Date.now();
+    if ((s.ruleta && s.ruleta.n !== this.snap.state?.ruleta?.n) || (s.shot && s.shot.n !== this.snap.state?.shot?.n)) this.scheduleRuleta(s);
     localStorage.setItem('cs-host-' + this.code, JSON.stringify(s));
     this.set({ state: s });
     if (this.conn?.open) this.conn.send({ t: 'state', state: s });
@@ -206,7 +216,7 @@ export class Room {
     });
     c.on('data', (raw) => {
       const m = raw as Msg;
-      if (m.t === 'state') this.set({ state: m.state });
+      if (m.t === 'state') this.set({ state: m.state, offset: m.state.now ? Date.now() - m.state.now : 0 });
       if (m.t === 'full') { this.set({ status: 'error', error: 'Esa sala ya tiene dos jugadores.' }); this.leave(); }
     });
     c.on('close', () => {

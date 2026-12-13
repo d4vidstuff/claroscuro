@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMODIN, DESEO } from '../game/cards';
-import { C, DECK_TEXT, LEVELS, Level, P, RULETA_EVERY, State, UNLOCK, WIN, turnsToRuleta } from '../game/engine';
+import { C, DEFAULT_OPTS, LEVELS, Level, Options, P, RULETA_EVERY, SHOT_EVERY, State, UNLOCK, WIN, cardAt, turnsToRuleta, turnsToShot } from '../game/engine';
+import { DeckViewer, OptionChips, OptionsPanel, PoseTimer, ShotGlass, ShotWheel } from './extras';
 import { Room, RoomSnapshot, normalizeCode } from '../net/room';
 import type { GameRoom } from '../net/local';
 import { CardBack, LevelCardView, NamedCardView } from './cards';
@@ -18,6 +19,7 @@ export function Home({ onCreate, onJoin, onLocal, onResumeLocal }: { onCreate: (
   const [name, setName] = useState(localStorage.getItem('cs-name') || '');
   const [adult, setAdult] = useState(localStorage.getItem('cs-18') === '1');
   const [rules, setRules] = useState(false);
+  const [deck, setDeck] = useState(false);
   const ok = name.trim().length > 0 && adult;
   const save = () => { if (name.trim()) localStorage.setItem('cs-name', name.trim()); localStorage.setItem('cs-18', '1'); };
   return (
@@ -52,8 +54,10 @@ export function Home({ onCreate, onJoin, onLocal, onResumeLocal }: { onCreate: (
       <motion.div className="home-links" {...stagger(3)}>
         {onResumeLocal && <button className="link-btn" data-tip="Retomás la partida que quedó a medias en este dispositivo." onClick={onResumeLocal}>Seguir partida guardada</button>}
         <button className="link-btn" data-tip="Las reglas completas en un minuto." onClick={() => setRules(true)}>¿Cómo se juega?</button>
+        <button className="link-btn" data-tip="Todas las cartas del juego, por nivel." onClick={() => setDeck(true)}>Ver el mazo</button>
       </motion.div>
       <RulesModal open={rules} onClose={() => setRules(false)} />
+      <DeckViewer open={deck} onClose={() => setDeck(false)} state={null} />
     </div>
   );
 }
@@ -118,9 +122,10 @@ export function Join({ initialCode, onJoin, onBack }: { initialCode: string; onJ
 }
 
 /* =================== PARTIDA LOCAL =================== */
-export function LocalSetup({ onStart, onBack }: { onStart: (a: string, b: string) => void; onBack: () => void }) {
+export function LocalSetup({ onStart, onBack }: { onStart: (a: string, b: string, opts: Options) => void; onBack: () => void }) {
   const [a, setA] = useState(localStorage.getItem('cs-name') || '');
   const [b, setB] = useState(localStorage.getItem('cs-name-2') || '');
+  const [opts, setOpts] = useState<Options>(loadOpts());
   const ok = a.trim() && b.trim();
   return (
     <div className="col center-v">
@@ -143,9 +148,37 @@ export function LocalSetup({ onStart, onBack }: { onStart: (a: string, b: string
           <input className="input" maxLength={16} value={b} placeholder="Nombre" onChange={(e) => setB(e.target.value)} />
         </label>
         <p className="muted" style={{ fontSize: 13 }}>Se pasan el celu o la compu en cada turno. La pantalla siempre dice a quién le toca.</p>
+      </motion.div>
+      <motion.div {...stagger(3)}><OptionsPanel opts={opts} set={(o) => { setOpts(o); saveOpts(o); }} /></motion.div>
+      <motion.div {...stagger(4)}>
         <Btn kind="primary" wide disabled={!ok} data-tip="Empieza la partida en este dispositivo." onClick={() => {
-          localStorage.setItem('cs-name', a.trim()); localStorage.setItem('cs-name-2', b.trim()); onStart(a.trim(), b.trim());
+          localStorage.setItem('cs-name', a.trim()); localStorage.setItem('cs-name-2', b.trim()); onStart(a.trim(), b.trim(), opts);
         }}>A jugar</Btn>
+      </motion.div>
+      <motion.div className="center" {...stagger(5)}><button className="link-btn" onClick={onBack}>Volver</button></motion.div>
+    </div>
+  );
+}
+
+function loadOpts(): Options {
+  try { return { ...DEFAULT_OPTS, ...JSON.parse(localStorage.getItem('cs-opts') || '{}') }; } catch { return { ...DEFAULT_OPTS }; }
+}
+function saveOpts(o: Options) { localStorage.setItem('cs-opts', JSON.stringify(o)); }
+
+/* =================== CONFIGURAR SALA (EN LÍNEA) =================== */
+export function CreateSetup({ name, onCreate, onBack }: { name: string; onCreate: (opts: Options) => void; onBack: () => void }) {
+  const [opts, setOpts] = useState<Options>(loadOpts());
+  return (
+    <div className="col center-v">
+      <motion.div className="center" {...stagger(0)}>
+        <div className="eyebrow">Nueva sala de {name}</div>
+        <h2 className="display boil" style={{ fontSize: 44, marginTop: 6 }}>¿Cómo juegan?</h2>
+      </motion.div>
+      <motion.div {...stagger(1)}><OptionsPanel opts={opts} set={(o) => { setOpts(o); saveOpts(o); }} /></motion.div>
+      <motion.div {...stagger(2)}>
+        <Btn kind="primary" wide data-tip="Abre la sala con estas opciones y te da el código." onClick={() => onCreate(opts)}>
+          <span className="ico">◐</span> Crear sala
+        </Btn>
       </motion.div>
       <motion.div className="center" {...stagger(3)}><button className="link-btn" onClick={onBack}>Volver</button></motion.div>
     </div>
@@ -238,6 +271,7 @@ export function Pacto({ state, me, room }: { state: State; me: P; room: GameRoom
           <p><b>2. La palabra de seguridad es «Luz».</b> Hay un botón en cada carta: cualquiera lo toca y la carta se cancela, sin perder puntos.</p>
           <p><b>3. Nadie hace nada que no quiera.</b> El juego es para disfrutarlo juntos.</p>
         </div>
+        <div style={{ marginTop: 12 }}><OptionChips opts={state.opts} /></div>
       </motion.div>
       <motion.div {...stagger(2)}>
         {local
@@ -256,6 +290,19 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
   const [rules, setRules] = useState(false);
   const [leave, setLeave] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
+  const [deck, setDeck] = useState(false);
+  const [order, setOrder] = useState<Level[]>(() => {
+    try { const o = JSON.parse(localStorage.getItem('cs-deck-order') || 'null'); if (Array.isArray(o) && o.length === 3) return o; } catch { /* */ }
+    return ['claro', 'penumbra', 'oscuro'];
+  });
+  const dragged = useRef(false);
+  const fanRef = useRef<HTMLDivElement>(null);
+  const moveDeck = (lv: Level, to: number) => {
+    const n = order.filter((x) => x !== lv);
+    n.splice(to, 0, lv);
+    setOrder(n);
+    localStorage.setItem('cs-deck-order', JSON.stringify(n));
+  };
   const opp = other(me);
   const myTurn = state.turn === me && state.phase === 'turn';
   const pl = state.players[me]!;
@@ -274,6 +321,9 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         <span className="display mini-logo">Claroscuro</span>
         <div style={{ display: 'flex', gap: 10 }}>
           <SoundToggle />
+          <button className="icon-btn" aria-label="Ver el mazo" data-tip="Ver el mazo: qué cartas quedan y cuáles ya salieron." onClick={() => setDeck(true)}>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"><rect x="3" y="6" width="11" height="15" rx="2" /><path d="M8 3h11a2 2 0 0 1 2 2v13" /></svg>
+          </button>
           <button className="icon-btn" aria-label="Reglas" data-tip="Ver las reglas." onClick={() => setRules(true)}>?</button>
           <button className="icon-btn" aria-label="Salir" data-tip="Salir de la partida." onClick={() => setLeave(true)}>✕</button>
         </div>
@@ -287,7 +337,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         <AnimatePresence mode="wait">
           <motion.div key={state.turn + '-' + state.phase} className="status"
             initial={{ opacity: 0, y: 14, rotate: -3 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -14 }}>
-            {state.phase === 'ruleta' ? 'Ronda comodín' : local ? (state.phase === 'card' ? `Carta para ${state.players[state.card!.doer]!.name}` : `Turno de ${turnName}`) : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno') : `Turno de ${turnName}`}
+            {state.phase === 'ruleta' ? 'Ronda comodín' : state.phase === 'shot' ? 'Ruleta del shot' : local ? (state.phase === 'card' ? `Carta para ${state.players[state.card!.doer]!.name}` : `Turno de ${turnName}`) : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno') : `Turno de ${turnName}`}
             {(local || state.turn === me) && state.phase === 'turn' && !state.orders && <span className="status-hint">elegí un mazo</span>}
           </motion.div>
         </AnimatePresence>
@@ -300,6 +350,14 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
             </span>
           );
         })()}
+        {state.opts?.alcohol && state.phase !== 'shot' && (() => {
+          const n = turnsToShot(state);
+          return (
+            <span className="chip shot-chip" data-tip={`Con alcohol: cada ${SHOT_EVERY / 2} rondas gira la ruleta del shot.`}>
+              <ShotGlass size={11} fill={0.7} /> Shot {n === 1 ? 'en el próximo turno' : `en ${n} turnos`}
+            </span>
+          );
+        })()}
         {modChips.map(([c, t]) => <span key={c} className="chip dark" data-tip={t}>{c}</span>)}
         {!local && !snap.partnerOnline && <span className="chip" data-tip="Cuando vuelva a abrir la página, la partida sigue donde quedó.">{state.players[opp]!.name} se desconectó. Esperando…</span>}
         {snap.status === 'reconnecting' && <span className="chip">Reconectando…</span>}
@@ -307,31 +365,47 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       </motion.div>
 
       <motion.div className="fan-area" {...stagger(3)}>
-        <div className="fan">
-          {(['claro', 'penumbra', 'oscuro'] as Level[]).map((lv, i) => {
+        <div className="fan" ref={fanRef}>
+          {(['claro', 'penumbra', 'oscuro'] as Level[]).map((lv) => {
+            const i = order.indexOf(lv);
             const locked = lv === 'oscuro' && !state.unlocked;
             const can = myTurn && !locked && !state.orders;
             const L = LEVELS[lv];
             const desc = lv === 'claro' ? 'Cartas suaves para entrar en clima.' : lv === 'penumbra' ? 'Cartas picantes: besos, prendas y confesiones.' : 'Cartas +18, las que más puntos dan.';
-            const why = locked ? ` Se abre cuando alguien llegue a ${UNLOCK} puntos.` : !myTurn ? ' Esperá tu turno para sacar.' : state.orders ? ' Primero terminen «A tus órdenes».' : ' Tocá para sacar una carta.';
+            const why = locked ? ` Se abre cuando alguien llegue a ${UNLOCK} puntos.` : !myTurn ? ' Esperá tu turno para sacar.' : state.orders ? ' Primero terminen «A tus órdenes».' : ' Tocá o deslizá hacia arriba para sacar. Arrastrá de lado para barajar.';
+            const sosHere = lv === 'oscuro' && state.opts?.sos;
             const rot = (i - 1) * 9;
             return (
-              <motion.button key={lv} className={`deck fan-${i} ${can ? 'can' : ''}`} aria-disabled={!can} aria-label={`Mazo ${L.name}`}
-                data-tip={`${L.sym} ${L.name}: ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}. ${desc}${why}`}
-                style={{ zIndex: i === 1 ? 3 : i === 2 ? 2 : 1 }}
+              <motion.button key={lv} layout className={`deck fan-${i} ${can ? 'can' : ''} ${sosHere ? 'has-sos' : ''}`} aria-disabled={!can} aria-label={`Mazo ${L.name}`}
+                data-tip={`${L.sym} ${L.name}: ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}. ${desc}${sosHere ? ' Incluye las cartas rosas de «Sos mía/o…».' : ''}${why}`}
+                style={{ zIndex: i === 1 ? 3 : i === 2 ? 2 : 1, touchAction: 'none' }}
                 initial={{ rotate: rot, y: i === 1 ? -10 : 10, scale: i === 1 ? 1.06 : 0.97 }}
                 animate={{ rotate: rot, y: i === 1 ? -10 : 10, scale: i === 1 ? 1.06 : 0.97 }}
+                transition={{ layout: { type: 'spring', stiffness: 380, damping: 28 } }}
+                drag dragSnapToOrigin dragElastic={0.55}
+                whileDrag={{ scale: 1.12, rotate: 0, zIndex: 20, cursor: 'grabbing' }}
+                onDragStart={() => { dragged.current = true; sfx.flip(); }}
+                onDragEnd={(_, info) => {
+                  setTimeout(() => { dragged.current = false; }, 50);
+                  // Hacia arriba: saca la carta. De lado: cambia el mazo de lugar (barajar).
+                  if (info.offset.y < -70 && Math.abs(info.offset.y) > Math.abs(info.offset.x) && can) { room.dispatch({ type: 'draw', level: lv }); return; }
+                  const w = (fanRef.current?.clientWidth ?? 300) * 0.3;
+                  const to = Math.max(0, Math.min(2, i + Math.round(info.offset.x / w)));
+                  if (to !== i) { moveDeck(lv, to); sfx.swish(); }
+                }}
                 whileHover={can ? { y: (i === 1 ? -10 : 10) - 18, rotate: rot * 0.5, scale: 1.08, zIndex: 5 } : undefined}
                 whileTap={can ? { scale: 0.94 } : undefined}
-                onClick={() => can && room.dispatch({ type: 'draw', level: lv })}>
+                onClick={() => { if (dragged.current) return; if (can) room.dispatch({ type: 'draw', level: lv }); }}>
                 <span className="stack" /><span className="stack" />
                 <CardBack kind={lv} sub={`${L.tag} · ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}`}
                   style={{ opacity: locked ? 0.3 : 1, filter: locked ? 'blur(1.5px)' : undefined }} />
                 {locked && <span className="lock"><div>🔒<br />Se abre<br />a los {UNLOCK}</div></span>}
+                {sosHere && !locked && <span className="sos-tag">♥ Sos mía/o…</span>}
               </motion.button>
             );
           })}
         </div>
+        {myTurn && <div className="fan-hint">Arrastrá los mazos para barajarlos · deslizá uno hacia arriba para sacar</div>}
       </motion.div>
 
       <motion.div className="hand-row" {...stagger(4)}>
@@ -350,7 +424,9 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         )}
       </motion.div>
 
-      <CardOverlay state={state} me={me} room={room} local={local} />
+      <CardOverlay state={state} me={me} room={room} local={local} offset={snap.offset ?? 0} />
+      <AnimatePresence>{state.phase === 'shot' && state.shot && <ShotWheel key={state.shot.n} state={state} />}</AnimatePresence>
+      <DeckViewer open={deck} onClose={() => setDeck(false)} state={state} />
       {local && <Handoff state={state} />}
       <AnimatePresence>{state.phase === 'ruleta' && state.ruleta && <Ruleta key={state.ruleta.n} state={state} />}</AnimatePresence>
       <OrdersBar state={state} me={me} room={room} />
@@ -442,7 +518,7 @@ function PlayerPanel({ state, p, me, online, local }: { state: State; p: P; me: 
   );
 }
 
-function CardOverlay({ state, me, room, local }: { state: State; me: P; room: GameRoom; local: boolean }) {
+function CardOverlay({ state, me, room, local, offset }: { state: State; me: P; room: GameRoom; local: boolean; offset: number }) {
   const c = state.card;
   const splash = useMemo(() => blobPath(c ? c.idx + 30 : 1, 50, 50, 46, 0.22, 11), [c?.idx]);
   const splashB = useMemo(() => blobPath(c ? c.idx + 77 : 2, 50, 50, 47, 0.26, 11), [c?.idx]);
@@ -454,17 +530,18 @@ function CardOverlay({ state, me, room, local }: { state: State; me: P; room: Ga
   const doer = state.players[c.doer]!.name;
   const target = state.players[c.doer === 0 ? 1 : 0]!.name;
   const mine = c.doer === me && !local;
+  const sos = !!cardAt(c.level, c.idx).sos;
   return (
     <AnimatePresence>
       {state.phase === 'card' && (
-        <motion.div className={`overlay tier-${tier} ${c.mods.blackout ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
+        <motion.div className={`overlay tier-${tier} ${sos ? 'sos-active' : ''} ${c.mods.blackout ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
           <CardFx tier={tier} seed={c.idx} />
-          <motion.div className={`value-stamp t${tier}`} key={'stamp' + c.level + c.idx}
+          <motion.div className={`value-stamp t${tier} ${sos ? 'pink' : ''}`} key={'stamp' + c.level + c.idx}
             initial={{ scale: 3, rotate: -25, opacity: 0 }} animate={{ scale: 1, rotate: -4, opacity: 1 }}
             transition={{ delay: T.hit, type: 'spring', stiffness: 520, damping: 16 }}
             data-tip={['Carta suave: vale 1 punto.', 'Carta picante: vale 2 puntos.', 'La carta que más vale. Si la cumplís, sumás todo esto.'][tier]}>
             <span className="vs-sym">{LEVELS[c.level].sym}</span>
-            <span className="vs-name">{tier === 2 && c.level !== 'oscuro' ? 'Alto valor' : LEVELS[c.level].name}</span>
+            <span className="vs-name">{sos ? 'Sos mía/o…' : tier === 2 && c.level !== 'oscuro' ? 'Alto valor' : LEVELS[c.level].name}</span>
             <span className="vs-pts">{pts} {pts === 1 ? 'punto' : 'puntos'}{c.mods.double ? ' · ×2' : ''}</span>
           </motion.div>
 
@@ -503,7 +580,7 @@ function CardOverlay({ state, me, room, local }: { state: State; me: P; room: Ga
             </motion.div>
           </div>
           <CardNotes state={state} />
-          <CardActions state={state} me={me} room={room} local={local} />
+          <CardActions state={state} me={me} room={room} local={local} offset={offset} />
         </motion.div>
       )}
     </AnimatePresence>
@@ -556,16 +633,18 @@ function CardNotes({ state }: { state: State }) {
   return <div className="note">{notes.map((t) => <div key={t}>{t}</div>)}</div>;
 }
 
-function CardActions({ state, me, room, local }: { state: State; me: P; room: GameRoom; local: boolean }) {
+function CardActions({ state, me, room, local, offset }: { state: State; me: P; room: GameRoom; local: boolean; offset: number }) {
   const c = state.card!;
   const doer = state.players[c.doer]!;
   const isDoer = c.doer === me;
-  const isTruth = DECK_TEXT[c.level][c.idx].k === 'V';
+  const info = cardAt(c.level, c.idx);
+  const isTruth = info.k === 'V';
   const hasEscudo = doer.hand.includes(C.ESCUDO);
   const pts = LEVELS[c.level].pts;
   const d = (a: Parameters<GameRoom['dispatch']>[0]) => () => room.dispatch(a);
   return (
     <motion.div className="actions" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.7 } }}>
+      {info.secs ? <PoseTimer card={c} offset={offset} onStart={d({ type: 'timer' })} /> : null}
       {isDoer ? (
         <>
           <Btn kind="primary" className="full" data-tip="Tocalo cuando hayas cumplido la carta: sumás los puntos." onClick={d({ type: 'resolve', how: 'done' })}>¡Cumplido!</Btn>

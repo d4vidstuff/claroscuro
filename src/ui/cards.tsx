@@ -1,10 +1,25 @@
 import { COMODIN, DESEO } from '../game/cards';
-import { DECK_TEXT, LEVELS, Level } from '../game/engine';
+import { LEVELS, Level, cardAt } from '../game/engine';
+
+export const fmtTime = (secs: number) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 
 export function LevelCardView({ level, idx, className = '', extra }: { level: Level; idx: number; className?: string; extra?: number }) {
   const L = LEVELS[level];
-  const c = DECK_TEXT[level][idx];
+  const c = cardAt(level, idx);
   const pts = L.pts + (extra ?? 0);
+  if (c.sos) {
+    // Expansión «Sos mía/o…»: carta rosa de pose con tiempo
+    return (
+      <div className={`card oscuro sos ${className}`}>
+        <div className="hd"><span className="sym">♥</span><span className="lv">Sos mía/o…</span><span className="pt">{pts}</span></div>
+        <div className="kd">— Pose —</div>
+        <div className="pose-title">{c.pose}</div>
+        <div className="pose-time">{fmtTime(c.secs!)}</div>
+        <div className="tx"><span>{c.t}</span></div>
+        <div className="ft"><span>Sos mía/o…</span><span>Expansión · {pts} puntos</span></div>
+      </div>
+    );
+  }
   return (
     <div className={`card ${level} ${className}`}>
       <div className="hd"><span className="sym">{L.sym}</span><span className="lv">{L.name}</span><span className="pt">{pts}</span></div>

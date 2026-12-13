@@ -1,4 +1,4 @@
-import { Action, apply, createState, newPlayer, P, RULETA_MS, State } from '../game/engine';
+import { Action, apply, createState, newPlayer, Options, P, RULETA_MS, SHOT_MS, State } from '../game/engine';
 import type { RoomSnapshot } from './room';
 
 const KEY = 'cs-local';
@@ -21,8 +21,8 @@ export class LocalRoom {
     this.scheduleRuleta(state);
   }
 
-  static start(a: string, b: string): LocalRoom {
-    const s = createState('LOCAL', a);
+  static start(a: string, b: string, opts?: Options): LocalRoom {
+    const s = createState('LOCAL', a, opts);
     s.players[1] = newPlayer(b);
     s.phase = 'pacto';
     const r = new LocalRoom(s);
@@ -70,16 +70,22 @@ export class LocalRoom {
     }
     if (!n) return;
     this.save(n);
-    if (n.phase === 'ruleta' && n.ruleta && n.ruleta.n !== cur.ruleta?.n) this.scheduleRuleta(n);
+    if ((n.ruleta && n.ruleta.n !== cur.ruleta?.n) || (n.shot && n.shot.n !== cur.shot?.n)) this.scheduleRuleta(n);
     this.snap = { ...this.snap, state: n, me: this.perspective(n) };
     this.listeners.forEach((f) => f());
   }
 
   private scheduleRuleta(s: State) {
-    if (s.phase !== 'ruleta' || !s.ruleta) return;
-    const n = s.ruleta.n;
-    clearTimeout(this.ruletaTimer);
-    this.ruletaTimer = window.setTimeout(() => this.dispatch({ type: 'ruletaDone', n }), Math.max(300, s.ruleta.at + RULETA_MS - Date.now()));
+    if (s.phase === 'ruleta' && s.ruleta) {
+      const n = s.ruleta.n;
+      clearTimeout(this.ruletaTimer);
+      this.ruletaTimer = window.setTimeout(() => this.dispatch({ type: 'ruletaDone', n }), Math.max(300, s.ruleta.at + RULETA_MS - Date.now()));
+    }
+    if (s.phase === 'shot' && s.shot) {
+      const n = s.shot.n;
+      clearTimeout(this.ruletaTimer);
+      this.ruletaTimer = window.setTimeout(() => this.dispatch({ type: 'shotDone', n }), Math.max(300, s.shot.at + SHOT_MS - Date.now()));
+    }
   }
 
   private save(s: State) {

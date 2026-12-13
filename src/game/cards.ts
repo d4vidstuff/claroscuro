@@ -545,3 +545,29 @@ export const DESEO: NamedCard[] = [
   "t": "Recrean juntos la mejor noche que tuvieron."
  }
 ];
+
+/**
+ * Expansión «Sos mía/o…»: cartas de pose con tiempo límite. Solo salen en el mazo Oscuro (3 puntos)
+ * y solo si se activó al crear la sala. Pensada para parejas.
+ */
+export interface PoseCard { pose: string; t: string; secs: number }
+export const SOS: PoseCard[] = [
+ { pose: "En cuatro", t: "2 minutos en cuatro. Tu pareja marca el ritmo.", secs: 120 },
+ { pose: "Cucharita", t: "3 minutos de cucharita, bien pegados y sin apuro.", secs: 180 },
+ { pose: "Misionero", t: "2 minutos de misionero sin dejar de mirarse a los ojos.", secs: 120 },
+ { pose: "Tu pareja arriba", t: "2 minutos con tu pareja arriba. Vos no te podés mover.", secs: 120 },
+ { pose: "Vos arriba", t: "2 minutos arriba de tu pareja. Vos decidís todo.", secs: 120 },
+ { pose: "Contra la pared", t: "1 minuto de pie, contra la pared.", secs: 60 },
+ { pose: "Loto", t: "3 minutos sentados frente a frente, abrazados, en el loto.", secs: 180 },
+ { pose: "Al borde de la cama", t: "2 minutos al borde de la cama.", secs: 120 },
+ { pose: "Boca abajo", t: "2 minutos: tu pareja boca abajo y vos encima.", secs: 120 },
+ { pose: "Piernas al hombro", t: "90 segundos con sus piernas sobre tus hombros.", secs: 90 },
+ { pose: "De costado", t: "2 minutos de costado, frente a frente, enredados.", secs: 120 },
+ { pose: "De espaldas, encima", t: "2 minutos encima de tu pareja, de espaldas a su cara.", secs: 120 },
+ { pose: "69", t: "90 segundos de 69. Gana quien aguante más sin distraerse.", secs: 90 },
+ { pose: "Sobre la mesa", t: "1 minuto sobre la mesa o la mesada. Elegí vos.", secs: 60 },
+ { pose: "En la silla", t: "2 minutos: vos en una silla y tu pareja sentada encima.", secs: 120 },
+ { pose: "De pie, por detrás", t: "90 segundos de pie, por detrás, abrazándole la cintura.", secs: 90 },
+ { pose: "Lento", t: "3 minutos en la posición que quieran, prohibido acelerar.", secs: 180 },
+ { pose: "En la ducha", t: "3 minutos en la ducha. Si no hay ducha cerca, al terminar el juego.", secs: 180 }
+];

@@ -1,8 +1,8 @@
-import { CLARO, PENUMBRA, OSCURO, COMODIN, DESEO } from './cards';
+import { CLARO, PENUMBRA, OSCURO, COMODIN, DESEO, SOS } from './cards';
 
 export type Level = 'claro' | 'penumbra' | 'oscuro';
 export type P = 0 | 1;
-export type Phase = 'lobby' | 'pacto' | 'quien' | 'ruleta' | 'turn' | 'card' | 'deseo' | 'final';
+export type Phase = 'lobby' | 'pacto' | 'quien' | 'ruleta' | 'shot' | 'turn' | 'card' | 'deseo' | 'final';
 
 export const LEVELS: Record<Level, { name: string; pts: number; tag: string; sym: string }> = {
   claro: { name: 'Claro', pts: 1, tag: 'Suave', sym: '○' },
@@ -10,6 +10,21 @@ export const LEVELS: Record<Level, { name: string; pts: number; tag: string; sym
   oscuro: { name: 'Oscuro', pts: 3, tag: '+18', sym: '●' },
 };
 export const DECK_TEXT = { claro: CLARO, penumbra: PENUMBRA, oscuro: OSCURO };
+/** Las cartas de la expansión «Sos mía/o…» viven en el mazo Oscuro con índice SOS_BASE + n. */
+export const SOS_BASE = 100;
+export interface AnyCard { k: 'V' | 'R' | 'P'; t: string; pose?: string; secs?: number; sos?: boolean }
+export function cardAt(level: Level, idx: number): AnyCard {
+  if (level === 'oscuro' && idx >= SOS_BASE) { const c = SOS[idx - SOS_BASE]; return { k: 'P', t: c.t, pose: c.pose, secs: c.secs, sos: true }; }
+  return DECK_TEXT[level][idx];
+}
+
+export interface Options { alcohol: boolean; sos: boolean }
+export const DEFAULT_OPTS: Options = { alcohol: false, sos: false };
+/** Con alcohol: cada cuántos turnos gira la ruleta del shot. 4 = cada 2 rondas. */
+export const SHOT_EVERY = 4;
+export const SHOT_MS = 7600;
+/** Gajos de la ruleta del shot: 0 y 1 son los jugadores. */
+export const SHOT_SEGMENTS: (0 | 1 | 'both' | 'none')[] = [0, 1, 0, 1, 'both', 0, 1, 'none'];
 export const WIN = 21;
 export const UNLOCK = 8;
 /** Cada cuántos turnos (sumando los dos jugadores) hay Ronda Comodín. 6 = cada 3 rondas. */
@@ -37,11 +52,13 @@ export interface CurrentCard {
   doer: P;       // quién la cumple
   owner: P;      // de quién es el turno
   mods: Mods;
+  /** Cartas de pose: cuándo arrancó el temporizador (hora del anfitrión). */
+  timerAt?: number;
 }
 
 export interface GameEvent {
   id: number;
-  kind: 'score' | 'unlock' | 'coin' | 'comodin' | 'luz' | 'otra' | 'start' | 'pase' | 'reject' | 'draw' | 'deseo' | 'orders' | 'ruleta';
+  kind: 'score' | 'unlock' | 'coin' | 'comodin' | 'luz' | 'otra' | 'start' | 'pase' | 'reject' | 'draw' | 'deseo' | 'orders' | 'ruleta' | 'shot' | 'timer';
   scores?: { p: P; delta: number }[];
   text?: string;
   coin?: 'cara' | 'ceca';
@@ -70,6 +87,11 @@ export interface State {
   round: number;
   /** Ronda Comodín en curso: resultado de cada jugador, en el orden en que giran. */
   ruleta: { order: [P, P]; results: [number, number]; n: number; at: number } | null;
+  /** Ruleta del shot en curso (solo con alcohol). `result` es el índice del gajo. */
+  shot: { n: number; at: number; result: number } | null;
+  opts: Options;
+  /** Hora del anfitrión al enviar el estado, para sincronizar relojes. */
+  now?: number;
 }
 
 export type Action =
@@ -83,7 +105,9 @@ export type Action =
   | { type: 'endOrders' }
   | { type: 'deseo'; idx: number | 'random' }
   | { type: 'rematch' }
-  | { type: 'ruletaDone'; n: number };
+  | { type: 'ruletaDone'; n: number }
+  | { type: 'shotDone'; n: number }
+  | { type: 'timer' };
 
 const noMods = (): Mods => ({ double: false, delegate: false, mirror: false, blackout: false });
 const other = (p: P): P => (p === 0 ? 1 : 0);
@@ -101,19 +125,22 @@ export function newPlayer(name: string): Player {
   return { name, score: 0, pases: 3, hand: [], accepted: false, connected: true };
 }
 
-function freshDecks() {
+function freshDecks(opts: Options = DEFAULT_OPTS) {
+  const osc = Array.from({ length: OSCURO.length }, (_, i) => i).concat(opts.sos ? SOS.map((_, i) => SOS_BASE + i) : []);
+  for (let i = osc.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [osc[i], osc[j]] = [osc[j], osc[i]]; }
   return {
-    decks: { claro: shuffle(CLARO.length), penumbra: shuffle(PENUMBRA.length), oscuro: shuffle(OSCURO.length), comodin: shuffle(COMODIN.length) },
+    decks: { claro: shuffle(CLARO.length), penumbra: shuffle(PENUMBRA.length), oscuro: osc, comodin: shuffle(COMODIN.length) },
     discard: { claro: [], penumbra: [], oscuro: [], comodin: [] } as Record<Level | 'comodin', number[]>,
   };
 }
 
-export function createState(code: string, hostName: string): State {
+export function createState(code: string, hostName: string, opts: Options = DEFAULT_OPTS): State {
   return {
     v: 1, code, phase: 'lobby',
     players: [newPlayer(hostName), null],
-    turn: 0, ...freshDecks(), unlocked: false, card: null,
+    turn: 0, ...freshDecks(opts), unlocked: false, card: null,
     mods: [noMods(), noMods()], orders: null, winner: null, deseo: null, event: null, round: 0, ruleta: null,
+    shot: null, opts: { ...opts },
   };
 }
 
@@ -138,7 +165,9 @@ function addScore(s: State, list: { p: P; delta: number }[]) {
 
 function startGame(s: State) {
   s.players.forEach((pl) => { if (pl) { pl.score = 0; pl.pases = 3; pl.hand = []; } });
-  Object.assign(s, freshDecks());
+  s.opts = s.opts ?? { ...DEFAULT_OPTS };
+  Object.assign(s, freshDecks(s.opts));
+  s.shot = null;
   s.unlocked = false; s.card = null; s.mods = [noMods(), noMods()]; s.orders = null;
   s.winner = null; s.deseo = null; s.round = 0;
 }
@@ -173,13 +202,27 @@ function startRuleta(s: State) {
   s.event = ev({ kind: 'ruleta' });
 }
 
+/** Con alcohol: gira la ruleta del shot (el resultado lo decide el anfitrión). */
+function startShot(s: State) {
+  s.shot = { n: ++ruletaN + Date.now() % 100000, at: Date.now(), result: Math.floor(Math.random() * SHOT_SEGMENTS.length) };
+  s.phase = 'shot';
+}
+const shotDue = (s: State) => !!s.opts?.alcohol && s.round > 0 && s.round % SHOT_EVERY === 0;
+
 function endTurn(s: State) {
   if (s.card) s.discard[s.card.level].push(s.card.idx);
   s.card = null;
   s.turn = other(s.turn);
   s.round++;
   s.phase = 'turn';
+  // Si coinciden, primero la Ronda comodín y después el shot.
   if (s.round % RULETA_EVERY === 0) startRuleta(s);
+  else if (shotDue(s)) startShot(s);
+}
+
+/** Turnos que faltan para la próxima ruleta del shot. */
+export function turnsToShot(s: State): number {
+  return SHOT_EVERY - (s.round % SHOT_EVERY);
 }
 
 /** Turnos que faltan para la próxima Ronda Comodín. */
@@ -265,7 +308,7 @@ export function apply(prev: State, a: Action, by: P): State | null {
     case 'otra': {
       const c = s.card;
       if (s.phase !== 'card' || !c || c.doer === by) return null;
-      if (DECK_TEXT[c.level][c.idx].k !== 'V') return null;
+      if (cardAt(c.level, c.idx).k !== 'V') return null;
       s.discard[c.level].push(c.idx);
       c.idx = drawFrom(s, c.level);
       s.event = ev({ kind: 'otra', by, text: `${me.name} no te cree: otra carta` });
@@ -335,6 +378,23 @@ export function apply(prev: State, a: Action, by: P): State | null {
       s.ruleta = null;
       s.phase = 'turn';
       s.event = s.round === 0 ? ev({ kind: 'start', by: s.turn }) : ev({ kind: 'comodin', text: 'Comodines repartidos' });
+      if (shotDue(s)) startShot(s);
+      return s;
+    }
+    case 'shotDone': {
+      if (s.phase !== 'shot' || !s.shot || s.shot.n !== a.n) return null;
+      const seg = SHOT_SEGMENTS[s.shot.result];
+      const text = seg === 'both' ? '¡Shot para los dos!' : seg === 'none' ? 'Esta vez se salvaron' : `¡Shot para ${s.players[seg]!.name}!`;
+      s.shot = null;
+      s.phase = 'turn';
+      s.event = ev({ kind: 'shot', text });
+      return s;
+    }
+    case 'timer': {
+      const c = s.card;
+      if (s.phase !== 'card' || !c || c.timerAt || !cardAt(c.level, c.idx).secs) return null;
+      c.timerAt = Date.now();
+      s.event = ev({ kind: 'timer', by });
       return s;
     }
     case 'rematch': {

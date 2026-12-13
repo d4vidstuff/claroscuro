@@ -32,6 +32,9 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
         <p><b>Ronda comodín:</b> al empezar y cada {RULETA_EVERY / 2} rondas, la ruleta gira sola para cada uno y lo que sale va a la mano.</p>
         <p><b>Comodines:</b> se juegan en tu turno, antes de sacar carta. El Escudo se usa cuando ya tenés la carta delante.</p>
         <p><b>Palabra de seguridad: «Luz».</b> Cualquiera de los dos la toca y la carta se cancela, sin perder puntos y sin preguntas.</p>
+        <p><b>Con alcohol:</b> si lo eligieron al crear la sala, cada 2 rondas gira la ruleta del shot y decide quién toma (o los dos, o nadie).</p>
+        <p><b>Expansión «Sos mía/o…»:</b> cartas rosas de pose con tiempo, mezcladas en el mazo Oscuro. Se activa al crear la sala. Solo para parejas.</p>
+        <p><b>Barajar:</b> arrastrá los mazos de un lado a otro para cambiarlos de lugar, o deslizá uno hacia arriba para sacar carta.</p>
         <p className="muted">Regla de oro: nadie hace nada que no quiera.</p>
       </div>
       <button className="btn wide primary" style={{ marginTop: 18 }} onClick={onClose}>Entendido</button>

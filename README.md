@@ -15,6 +15,10 @@ Dos formas de jugar:
 - **Ronda comodín:** al empezar y cada 3 rondas, una ruleta gira sola para cada jugador y le da un **Comodín**.
 - Gana quien llegue primero a **21** y elige un **Deseo**.
 - Palabra de seguridad: **«Luz»**. Cualquiera la toca y la carta se cancela, sin perder puntos.
+- **Con o sin alcohol** (se elige al crear la sala): con alcohol, cada 2 rondas gira la ruleta del shot.
+- **Expansión «Sos mía/o…»** (opcional, solo parejas): 18 cartas rosas de pose con temporizador, mezcladas en el mazo Oscuro (3 puntos).
+- **Barajar:** los mazos se arrastran de un lado a otro; deslizando uno hacia arriba se saca carta.
+- **Ver el mazo:** desde el inicio o la partida, las cartas en 3 columnas, con las que ya salieron y las de expansiones bloqueadas.
 
 Al pasar el cursor por encima de cualquier elemento aparece una explicación corta (en el celular, manteniendo apretado).
 

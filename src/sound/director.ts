@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { C, LEVELS, P, State } from '../game/engine';
 import { SEG_DEG, SPIN, SPIN_EASE, startOf, target } from '../ui/ruleta';
+import { SHOT_INTRO, SHOT_SEG, SHOT_SPIN, shotTarget } from '../ui/extras';
 import { preloadSounds, sfx, unlockAudio } from './sfx';
 
 /** Curva cubic-bezier (la misma del giro de la ruleta): progreso en el tiempo x → valor y. */
@@ -18,12 +19,12 @@ function bezier(x1: number, y1: number, x2: number, y2: number) {
 const ease = bezier(...SPIN_EASE);
 
 /** Momentos (ms desde el inicio del giro) en que un borde de gajo pasa bajo la gota. */
-function tickTimes(a0: number, a1: number): number[] {
+function tickTimes(a0: number, a1: number, segDeg = SEG_DEG, spin = SPIN): number[] {
   const out: number[] = [];
-  let last = Math.floor(a0 / SEG_DEG);
-  for (let ms = 0; ms <= SPIN; ms += 8) {
-    const a = a0 + (a1 - a0) * ease(ms / SPIN);
-    const seg = Math.floor(a / SEG_DEG);
+  let last = Math.floor(a0 / segDeg);
+  for (let ms = 0; ms <= spin; ms += 8) {
+    const a = a0 + (a1 - a0) * ease(ms / spin);
+    const seg = Math.floor(a / segDeg);
     if (seg !== last) { out.push(ms); last = seg; }
   }
   return out;
@@ -34,6 +35,7 @@ export function useGameSounds(state: State | null, me: P | null) {
   const prev = useRef<State | null>(state);
   const heardEvent = useRef<number | null>(state?.event?.id ?? null);
   const heardRuleta = useRef<number | null>(state?.ruleta?.n ?? null);
+  const heardShot = useRef<number | null>(state?.shot?.n ?? null);
 
   useEffect(() => {
     const p = prev.current;
@@ -73,6 +75,18 @@ export function useGameSounds(state: State | null, me: P | null) {
       }
     }
 
+    // Ruleta del shot
+    const sh = state.shot;
+    if (state.phase === 'shot' && sh && sh.n !== heardShot.current) {
+      heardShot.current = sh.n;
+      const start = SHOT_INTRO - (Date.now() - sh.at);
+      if (start > -200) {
+        sfx.ruletaSpin(tickTimes(0, shotTarget(sh.result), SHOT_SEG, SHOT_SPIN), Math.max(0, start));
+        sfx.ruletaResult(Math.max(0, start) + SHOT_SPIN);
+        setTimeout(() => sfx.whip(), Math.max(0, start) + SHOT_SPIN + 250);
+      }
+    }
+
     // Victoria
     if (state.phase === 'deseo' && p.phase !== 'deseo') setTimeout(() => sfx.win(), 500);
 
@@ -90,6 +104,7 @@ export function useGameSounds(state: State | null, me: P | null) {
     else if (e.kind === 'coin') sfx.coin(e.scores?.[0]?.p === me);
     else if (e.kind === 'orders') sfx.whip();
     else if (e.kind === 'deseo') setTimeout(() => sfx.deseo(), 600);
+    else if (e.kind === 'timer') sfx.stamp();
     else if (e.cid === C.ROBO) sfx.sneak();
     else if (e.cid === C.APAGON) { sfx.magic(); setTimeout(() => sfx.switchOff(), 350); }
     else if (e.cid !== undefined) sfx.magic();

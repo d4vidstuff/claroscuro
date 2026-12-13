@@ -33,7 +33,7 @@ button, input { font: inherit; color: inherit; }
   padding: max(20px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
 }
 .col { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 16px; }
-.center-v { justify-content: center; min-height: 100%; }
+.center-v { justify-content: safe center; min-height: 100%; }
 
 /* ---------- Tipografía ---------- */
 .display { font-family: var(--display); font-variation-settings: 'SOFT' 100, 'WONK' 1; font-weight: 800; font-style: italic; letter-spacing: -.01em; }
@@ -526,3 +526,101 @@ button[data-tip], .deck[data-tip], [role=checkbox][data-tip] { cursor: pointer; 
 /* El texto de la carta grande escala con el tamaño de la carta */
 .big-card { font-size: clamp(11px, calc(max(150px, min(78vw, 320px, calc((100dvh - 390px) * 63 / 88))) * 0.066), 21px); }
 .big-card .ft { white-space: nowrap; letter-spacing: .14em; }
+
+/* =================== EXPANSIÓN «Sos mía/o…» (rosa) =================== */
+:root { --pink: #ff5aa0; --pink-d: #d4176b; --pink-l: #ffe1ee; }
+.card.sos { border-color: var(--pink-d); background: #fff6fa; }
+.card.sos .hd { background: var(--pink); color: #fff; border-bottom-color: var(--pink-d); }
+.card.sos .kd { color: var(--pink-d); }
+.card.sos .pose-title { text-align: center; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.55em; line-height: 1.05; margin-top: 4%; padding: 0 6%; color: var(--ink); }
+.card.sos .pose-time { text-align: center; font-family: var(--display); font-weight: 900; font-size: 2.3em; line-height: 1; margin-top: 2%; color: var(--pink-d); letter-spacing: .02em; }
+.card.sos .tx { font-size: .86em; }
+.card.sos .ft { border-top-color: var(--pink-d); color: var(--pink-d); }
+.overlay.sos-active { background: radial-gradient(circle at 50% 45%, #3a0f22 0%, #12060c 55%, #000 100%); }
+.overlay.sos-active .ash { background: var(--pink); }
+.overlay.sos-active .big-card.glow-2 { animation: glowPink 1s ease-in-out 1.3s infinite; }
+@keyframes glowPink {
+  0%, 100% { box-shadow: 0 0 0 3px var(--pink), 0 0 0 7px var(--ink), 0 0 0 9px var(--pink), 0 0 40px 6px rgba(255,90,160,.3); }
+  18% { box-shadow: 0 0 0 3px var(--pink), 0 0 0 7px var(--ink), 0 0 0 9px var(--pink), 0 0 80px 22px rgba(255,90,160,.55); }
+}
+.value-stamp.pink { background: var(--pink); color: #fff; border-color: #fff; box-shadow: 0 0 0 3px var(--pink-d), 0 0 30px rgba(255,90,160,.5); }
+.overlay.sos-active .who-banner { border-color: var(--pink-d); }
+.chip.pink { background: var(--pink); color: #fff; border-color: var(--pink-d); box-shadow: 2px 2px 0 var(--pink-d); }
+.deck .sos-tag {
+  position: absolute; left: 50%; bottom: 6%; translate: -50% 0; z-index: 4; background: var(--pink); color: #fff; border: 2px solid var(--ink);
+  border-radius: 999px; padding: 1px 7px; font-size: 7cqw; font-weight: 900; white-space: nowrap; box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Temporizador de pose */
+.pose-timer { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px 14px; border-radius: 16px; background: var(--pink); color: #fff; border: 3px solid #fff; box-shadow: 0 0 0 3px var(--pink-d), 0 0 24px rgba(255,90,160,.45); }
+.pose-timer .pt-time { font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 1; letter-spacing: .03em; }
+.pose-timer .pt-bar { width: 100%; height: 8px; border-radius: 6px; background: rgba(255,255,255,.35); overflow: hidden; }
+.pose-timer .pt-bar i { display: block; height: 100%; background: #fff; transition: width .2s linear; }
+.pose-timer.end { animation: timerEnd .5s ease-in-out 3; }
+@keyframes timerEnd { 50% { transform: scale(1.06) rotate(-1deg); } }
+.timer-btn { background: var(--pink) !important; color: #fff !important; border-color: var(--pink-d) !important; font-size: 16px !important; min-height: 48px !important; }
+
+/* =================== OPCIONES DE SALA =================== */
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.opt-card { position: relative; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 14px 12px; border: var(--line) solid var(--ink); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow-sm); }
+.opt-desc { font-size: 12px; line-height: 1.4; opacity: .8; }
+.seg { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.seg button { border: 2.5px solid var(--ink); border-radius: 12px; padding: 8px 10px; background: #fff; font-weight: 800; font-size: 13px; cursor: pointer; text-align: left; }
+.seg button.on { background: var(--ink); color: var(--paper); box-shadow: 2px 2px 0 #8d8678; }
+.sos-opt { border-color: var(--pink-d); background: var(--pink-l); box-shadow: 3px 3px 0 var(--pink-d); }
+.sos-opt.on { background: #ffd0e4; }
+.sos-opt .sos-name { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 24px; color: var(--pink-d); line-height: 1; }
+.opt-warn { font-size: 11px; font-weight: 800; color: var(--pink-d); line-height: 1.35; }
+.novedad { position: absolute; top: -12px; right: -8px; background: var(--pink); color: #fff; border: 2.5px solid var(--ink); border-radius: 8px; padding: 2px 8px; font-size: 10px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; transform: rotate(6deg); box-shadow: 2px 2px 0 var(--ink); animation: nov 1.6s ease-in-out infinite; }
+@keyframes nov { 50% { transform: rotate(2deg) scale(1.08); } }
+.switch { display: flex; align-items: center; gap: 8px; border: 2.5px solid var(--pink-d); border-radius: 999px; padding: 4px 12px 4px 4px; background: #fff; font-weight: 900; font-size: 13px; color: var(--pink-d); cursor: pointer; margin-top: auto; }
+.switch i { width: 34px; height: 20px; border-radius: 999px; background: #f3c3d8; position: relative; transition: background .2s; }
+.switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--pink-d); box-sizing: border-box; transition: left .2s; }
+.switch.on { background: var(--pink); color: #fff; border-color: var(--pink-d); }
+.switch.on i { background: var(--pink-d); }
+.switch.on i::after { left: 16px; }
+.shot-glass { display: inline-block; vertical-align: middle; }
+.shot-chip { display: inline-flex; align-items: center; gap: 4px; }
+
+/* =================== RULETA DEL SHOT =================== */
+.overlay.shot-overlay { background: rgba(246, 242, 234, .96); gap: 14px; }
+.wheel-hub { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; }
+.shot-result { min-height: 90px; display: flex; flex-direction: column; align-items: center; }
+.shot-stamp { display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 16px; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 26px; box-shadow: 4px 4px 0 #8d8678; }
+.shot-stamp .shot-glass path, .shot-stamp .shot-glass rect { stroke: var(--paper); }
+.shot-stamp .shot-glass rect { fill: var(--paper); }
+
+/* =================== BARAJAR =================== */
+.fan .deck { cursor: grab; }
+.fan-hint { position: absolute; left: 0; right: 0; bottom: -2px; text-align: center; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; opacity: .55; pointer-events: none; }
+
+/* =================== VER EL MAZO =================== */
+.deck-viewer { position: fixed; inset: 0; z-index: 75; background: rgba(18,17,16,.5); display: grid; place-items: center; padding: 10px; }
+.dv-in { width: 100%; max-width: 900px; height: 100%; max-height: 92vh; background: var(--paper); border: var(--line) solid var(--ink); border-radius: 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+.dv-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 4px; }
+.dv-top h2 { font-size: 30px; }
+.dv-legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 14px 10px; font-size: 11px; font-weight: 700; border-bottom: 2px solid var(--ink); }
+.dv-legend span { display: flex; align-items: center; gap: 5px; }
+.dv-legend i { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); display: inline-block; }
+.lg-av { background: #fff; } .lg-used { background: #555; } .lg-lock { background: var(--pink-l); border-color: var(--pink-d) !important; }
+.dv-cols { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 8px 12px; align-items: start; }
+.dv-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dv-head { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 10px 4px 8px; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.dv-col.penumbra .dv-head { background: linear-gradient(112deg, var(--ink) 0 50%, var(--paper) 50%); }
+.dv-col.penumbra .dv-head b, .dv-col.penumbra .dv-head .dv-sym { color: var(--paper); mix-blend-mode: difference; }
+.dv-col.oscuro .dv-head { background: var(--ink); color: var(--paper); }
+.dv-sym { font-family: 'DejaVu Sans', system-ui; font-size: 18px; line-height: 1; }
+.dv-head b { font-family: var(--display); font-style: italic; font-size: 17px; }
+.dv-head small { font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+.dv-card { border: 2px solid var(--ink); border-radius: 10px; padding: 6px 7px; background: #fff; display: flex; flex-direction: column; gap: 3px; box-shadow: 2px 2px 0 var(--ink); }
+.dv-k { font-size: 8.5px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.dv-t { font-family: var(--display); font-size: 11.5px; line-height: 1.28; }
+.dv-col.oscuro .dv-card { border-width: 2.5px; }
+.dv-card.sos { border-color: var(--pink-d); background: #fff2f8; box-shadow: 2px 2px 0 var(--pink-d); }
+.dv-card.sos .dv-k { color: var(--pink-d); opacity: 1; }
+.dv-card.used { background: #4a4743; color: #cfcac0; border-color: #2a2826; box-shadow: none; }
+.dv-card.used .dv-t { text-decoration: line-through; text-decoration-thickness: 1px; opacity: .75; }
+.dv-card.current { outline: 3px solid var(--ink); outline-offset: 2px; background: var(--ink); color: var(--paper); }
+.dv-card.locked { background: var(--pink-l); border-style: dashed; box-shadow: none; opacity: .75; }
+.dv-card.locked .dv-t { filter: blur(3px); user-select: none; }
+@media (min-width: 700px) { .dv-t { font-size: 13px; } .dv-k { font-size: 9.5px; } }
