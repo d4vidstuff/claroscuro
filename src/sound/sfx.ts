@@ -141,11 +141,39 @@ export const sfx = {
   ruletaResult(delay = 0) { play('ruleta_result', { delay }); },
   win() { play('win'); },
   deseo() { play('deseo'); },
-  startOscuro, stopOscuro,
+  startAmbience, stopAmbience,
 };
 
 /* ---------- Ambiente de la carta Oscura: latido que se acelera y un drone grave ---------- */
 let oscuroOn = false;
+let ambLevel: string | null = null;
+
+/** Ambiente mientras hay una carta en juego. Oscura: latido intenso + drone. Penumbra: latido suave. */
+function startAmbience(level: 'claro' | 'penumbra' | 'oscuro') {
+  if (ambLevel === level) return;
+  stopAmbience();
+  ambLevel = level;
+  if (level === 'oscuro') startOscuro();
+  if (level === 'penumbra') startSoft();
+}
+function stopAmbience() {
+  ambLevel = null;
+  stopOscuro();
+  softOn = false; clearTimeout(softTimer);
+}
+let softOn = false;
+let softTimer: number | undefined;
+function startSoft() {
+  softOn = true;
+  const t0 = Date.now();
+  const beat = () => {
+    if (!softOn) return;
+    const tension = Math.min(1, (Date.now() - t0) / 30000);
+    play('heartbeat', { rate: 1.05 + 0.05 * tension, gain: 0.38 + 0.2 * tension });
+    softTimer = window.setTimeout(beat, 1550 - 350 * tension + Math.random() * 100);
+  };
+  softTimer = window.setTimeout(beat, 900);
+}
 let beatTimer: number | undefined;
 let droneTimer: number | undefined;
 let drones: { src: AudioBufferSourceNode; gain: GainNode }[] = [];

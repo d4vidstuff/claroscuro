@@ -25,6 +25,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
       <div className="rules-list">
         <p>Empiezan en la luz y terminan en la oscuridad. Gana quien llegue primero a <b>{WIN} puntos</b> y se lleva un <b>Deseo</b>.</p>
         <p><b>En tu turno</b> elegís un mazo: <b>○ Claro</b> (suave, 1 punto), <b>◐ Penumbra</b> (picante, 2) u <b>● Oscuro</b> (+18, 3). Cumplís la carta y sumás.</p>
+        <p><b>¿Quién la cumple?</b> Quien la saca, y va dirigida a su pareja. Si la cumple, suma. Las excepciones son los comodines Delegar (la cumple la pareja, pero suma quien la sacó) y Espejo (la cumplen y suman los dos).</p>
         <p><b>Si no querés cumplirla:</b> usás un <b>Pase</b> (tenés 3, sin penalidad) o la rechazás y tu pareja se lleva los puntos.</p>
         <p><b>Verdades:</b> si tu pareja no te cree, puede pedir que saques otra carta del mismo nivel.</p>
         <p><b>La oscuridad se gana:</b> el mazo Oscuro se abre cuando alguien llega a {UNLOCK} puntos.</p>

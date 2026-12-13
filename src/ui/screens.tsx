@@ -19,41 +19,58 @@ export function Home({ onCreate, onJoin, onLocal, onResumeLocal }: { onCreate: (
   const [adult, setAdult] = useState(localStorage.getItem('cs-18') === '1');
   const [rules, setRules] = useState(false);
   const ok = name.trim().length > 0 && adult;
-  const save = () => { localStorage.setItem('cs-name', name.trim()); localStorage.setItem('cs-18', '1'); };
+  const save = () => { if (name.trim()) localStorage.setItem('cs-name', name.trim()); localStorage.setItem('cs-18', '1'); };
   return (
-    <div className="col center-v">
-      <motion.div className="logo" {...stagger(0)}>
-        <Moon />
+    <div className="col home">
+      <motion.div className="hero" {...stagger(0)}>
+        <HeroCards />
         <h1 className="display boil">Claroscuro</h1>
-        <div className="tag">Un juego de luces y sombras para dos</div>
-        <div className="badge18" data-tip="Algunas cartas son explícitas. Es para jugar en pareja, entre adultos.">SOLO ADULTOS · +18</div>
+        <div className="tag">Un juego de luces y sombras para dos <span className="badge18 small" data-tip="Algunas cartas son explícitas. Es para jugar en pareja, entre adultos.">+18</span></div>
       </motion.div>
-      <motion.div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 8 }} {...stagger(1)}>
-        <label className="field">
-          <span className="eyebrow">Tu nombre</span>
-          <input className="input" maxLength={16} value={name} placeholder="¿Cómo te llamamos?" data-tip="Así te va a ver tu pareja durante el juego." onChange={(e) => setName(e.target.value)} />
-        </label>
+
+      <motion.div className="home-form" {...stagger(1)}>
+        <input className="input" maxLength={16} value={name} placeholder="Tu nombre" aria-label="Tu nombre"
+          data-tip="Así te va a ver tu pareja durante el juego." onChange={(e) => setName(e.target.value)} />
         <AdultCheck on={adult} set={setAdult} />
-        <Btn kind="primary" wide disabled={!ok} data-tip="Abrís una sala nueva y te damos un código para pasarle a tu pareja." onClick={() => { save(); onCreate(name.trim()); }}>
-          <span className="ico">◐</span> Crear sala
-        </Btn>
-        <Btn wide disabled={!adult} data-tip="Si tu pareja ya creó una sala, entrá con su código de 4 letras." onClick={() => { if (name.trim()) save(); localStorage.setItem('cs-18', '1'); onJoin(); }}>
-          Tengo un código
-        </Btn>
-        <div className="or"><span>o</span></div>
-        <Btn wide disabled={!adult} data-tip="Los dos juegan en este mismo celu o compu, pasándoselo en cada turno. No hace falta internet." onClick={() => { localStorage.setItem('cs-18', '1'); onLocal(); }}>
-          <span className="ico">⇄</span> Jugar en este dispositivo
-        </Btn>
-        {onResumeLocal && (
-          <button className="link-btn" style={{ alignSelf: 'center' }} data-tip="Retomás la partida que quedó a medias en este dispositivo." onClick={onResumeLocal}>
-            Seguir la partida guardada en este dispositivo
-          </button>
-        )}
       </motion.div>
-      <motion.div className="center" {...stagger(2)}>
+
+      <motion.div className="modes" {...stagger(2)}>
+        <button className="mode dark" disabled={!ok} data-tip={ok ? 'Abrís una sala y le pasás el código a tu pareja.' : 'Escribí tu nombre y confirmá que sos mayor de edad.'}
+          onClick={() => { save(); onCreate(name.trim()); }}>
+          <span className="mi">◐</span><b>Crear sala</b><small>Cada uno en su celu</small>
+        </button>
+        <button className="mode" disabled={!adult} data-tip="Si tu pareja ya creó una sala, entrás con su código de 4 letras."
+          onClick={() => { save(); onJoin(); }}>
+          <span className="mi">#</span><b>Tengo código</b><small>Entrar a su sala</small>
+        </button>
+        <button className="mode wide" disabled={!adult} data-tip="Los dos en este celu o compu, pasándoselo en cada turno. Sin internet."
+          onClick={() => { save(); onLocal(); }}>
+          <span className="mi">⇄</span><b>Jugar en este dispositivo</b><small>Se pasan el celu en cada turno</small>
+        </button>
+      </motion.div>
+
+      <motion.div className="home-links" {...stagger(3)}>
+        {onResumeLocal && <button className="link-btn" data-tip="Retomás la partida que quedó a medias en este dispositivo." onClick={onResumeLocal}>Seguir partida guardada</button>}
         <button className="link-btn" data-tip="Las reglas completas en un minuto." onClick={() => setRules(true)}>¿Cómo se juega?</button>
       </motion.div>
       <RulesModal open={rules} onClose={() => setRules(false)} />
+    </div>
+  );
+}
+
+/** Los tres mazos en abanico sobre el título, meciéndose. */
+function HeroCards() {
+  const lv = ['claro', 'penumbra', 'oscuro'] as const;
+  return (
+    <div className="hero-cards" aria-hidden>
+      {lv.map((k, i) => (
+        <motion.div key={k} className="hero-card" style={{ zIndex: i === 1 ? 3 : 1 }}
+          initial={{ y: 60, rotate: 0, opacity: 0 }}
+          animate={{ y: [i === 1 ? -8 : 4, i === 1 ? -14 : 0, i === 1 ? -8 : 4], rotate: [(i - 1) * 14, (i - 1) * 16 + 1, (i - 1) * 14], opacity: 1, x: (i - 1) * 46 }}
+          transition={{ y: { duration: 3.2 + i * 0.4, repeat: Infinity, ease: 'easeInOut' }, rotate: { duration: 3.6 + i * 0.3, repeat: Infinity, ease: 'easeInOut' }, opacity: { delay: 0.2 + i * 0.12 }, x: { type: 'spring', stiffness: 160, damping: 14, delay: 0.2 + i * 0.12 } }}>
+          <CardBack kind={k} />
+        </motion.div>
+      ))}
     </div>
   );
 }
@@ -431,48 +448,53 @@ function CardOverlay({ state, me, room, local }: { state: State; me: P; room: Ga
   const splashB = useMemo(() => blobPath(c ? c.idx + 77 : 2, 50, 50, 47, 0.26, 11), [c?.idx]);
   if (!c) return <AnimatePresence />;
   const pts = (LEVELS[c.level].pts + (c.mods.blackout ? 1 : 0)) * (c.mods.double ? 2 : 1);
-  // Cuanto más vale la carta, más se destaca: 0 = Claro, 1 = Penumbra, 2 = Oscura (o cualquier carta de 4+ puntos)
+  // Cuanto más vale la carta, más intensos los efectos: 0 = Claro, 1 = Penumbra, 2 = Oscura (o 4+ puntos).
   const tier = c.level === 'oscuro' || pts >= 4 ? 2 : c.level === 'penumbra' ? 1 : 0;
-  const dark = tier === 2 || c.mods.blackout;
+  const T = TIERS[tier];
+  const doer = state.players[c.doer]!.name;
+  const target = state.players[c.doer === 0 ? 1 : 0]!.name;
+  const mine = c.doer === me && !local;
   return (
     <AnimatePresence>
       {state.phase === 'card' && (
-        <motion.div className={`overlay tier-${tier} ${dark ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
-          {tier === 2 && <OscuroFx seed={c.idx} />}
-          {tier > 0 && (
-            <motion.div className={`value-stamp t${tier}`} key={'stamp' + c.level + c.idx}
-              initial={{ scale: 3, rotate: -25, opacity: 0 }} animate={{ scale: 1, rotate: -4, opacity: 1 }}
-              transition={{ delay: tier === 2 ? 1.15 : 0.5, type: 'spring', stiffness: 520, damping: 16 }}
-              data-tip={tier === 2 ? 'La carta que más vale. Si la cumplís, sumás todo esto.' : 'Carta picante: vale el doble que una Clara.'}>
-              <span className="vs-sym">{LEVELS[c.level].sym}</span>
-              <span className="vs-name">{tier === 2 ? (c.level === 'oscuro' ? 'Carta oscura' : 'Carta de alto valor') : 'Penumbra'}</span>
-              <span className="vs-pts">{pts} {pts === 1 ? 'punto' : 'puntos'}{c.mods.double ? ' · ×2' : ''}</span>
-            </motion.div>
-          )}
-          <div className="who">Carta de {state.players[c.owner]!.name}</div>
+        <motion.div className={`overlay tier-${tier} ${c.mods.blackout ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
+          <CardFx tier={tier} seed={c.idx} />
+          <motion.div className={`value-stamp t${tier}`} key={'stamp' + c.level + c.idx}
+            initial={{ scale: 3, rotate: -25, opacity: 0 }} animate={{ scale: 1, rotate: -4, opacity: 1 }}
+            transition={{ delay: T.hit, type: 'spring', stiffness: 520, damping: 16 }}
+            data-tip={['Carta suave: vale 1 punto.', 'Carta picante: vale 2 puntos.', 'La carta que más vale. Si la cumplís, sumás todo esto.'][tier]}>
+            <span className="vs-sym">{LEVELS[c.level].sym}</span>
+            <span className="vs-name">{tier === 2 && c.level !== 'oscuro' ? 'Alto valor' : LEVELS[c.level].name}</span>
+            <span className="vs-pts">{pts} {pts === 1 ? 'punto' : 'puntos'}{c.mods.double ? ' · ×2' : ''}</span>
+          </motion.div>
+
+          <motion.div className="who-banner" initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}
+            data-tip="La carta la cumple quien la sacó, salvo que haya jugado Delegar o Espejo.">
+            {c.mods.mirror ? (
+              <><span className="wb-l">La cumplen</span><b>los dos</b></>
+            ) : (
+              <>
+                <span className="wb-l">{mine ? 'La cumplís' : 'La cumple'}</span><b>{mine ? 'vos' : doer}</b>
+                <span className="wb-arrow">→</span><span className="wb-l">para</span><b>{target}</b>
+              </>
+            )}
+          </motion.div>
+
           <div style={{ position: 'relative' }}>
             <motion.svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: '-18%', width: '136%', height: '136%', overflow: 'visible', zIndex: 0 }}
-              initial={{ scale: 0, rotate: -30 }} animate={tier === 2 ? { scale: [1, 1.07, 1, 1.04, 1], rotate: 0 } : { scale: 1, rotate: 0 }}
+              initial={{ scale: 0, rotate: -30 }} animate={{ scale: T.splashPulse, rotate: 0 }}
               exit={{ scale: 0 }}
-              transition={tier === 2 ? { scale: { duration: 1.0, repeat: Infinity, delay: 1.3 }, rotate: { duration: 0.4 } } : { delay: 0.1, duration: 0.4 }}>
-              {tier === 2 ? (
-                <>
-                  <path d={splashB} fill="none" stroke="var(--paper)" strokeWidth={1.4} opacity={0.55} transform="rotate(12 50 50) scale(1.08) translate(-3.7 -3.7)" />
-                  <path d={splash} fill="var(--ink)" stroke="var(--paper)" strokeWidth={2.2} />
-                </>
-              ) : (
-                <path d={splash} fill={c.mods.blackout ? 'var(--paper)' : 'var(--ink)'} opacity={c.mods.blackout ? 0.08 : 1} />
-              )}
+              transition={{ scale: { duration: T.beat, repeat: Infinity, delay: T.hit + 0.15 }, rotate: { duration: 0.4 } }}>
+              <path d={splashB} fill="none" stroke={T.ring} strokeWidth={1.3} opacity={0.6} transform="rotate(12 50 50) scale(1.08) translate(-3.7 -3.7)" />
+              <path d={splash} fill={T.splash} stroke={T.ring} strokeWidth={tier === 0 ? 2.2 : 2} />
             </motion.svg>
             <motion.div key={c.level + c.idx} style={{ perspective: 1200, position: 'relative', zIndex: 1 }}
               initial={{ y: 260, rotate: -14, scale: 0.6 }} animate={{ y: 0, rotate: c.idx % 2 ? 1.5 : -1.5, scale: 1 }}
               exit={{ y: -320, rotate: 18, opacity: 0, transition: { duration: 0.35 } }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
               <motion.div style={{ transformStyle: 'preserve-3d', position: 'relative' }}
                 initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: tier === 2 ? 0.3 : 0.25, duration: tier === 2 ? 0.9 : 0.6, ease: [0.5, 0, 0.2, 1] }}>
-                <motion.div style={{ backfaceVisibility: 'hidden' }}
-                  animate={tier === 2 ? { rotate: [0, -0.8, 0.6, -0.4, 0], x: [0, -1.5, 1.5, -1, 0] } : undefined}
-                  transition={tier === 2 ? { duration: 0.35, repeat: Infinity, repeatDelay: 0.65, delay: 1.3 } : undefined}>
-                  <LevelCardView level={c.level} idx={c.idx} className={`big-card ${tier === 2 ? 'glow' : ''}`} extra={c.mods.blackout ? 1 : 0} />
+                <motion.div style={{ backfaceVisibility: 'hidden' }} animate={T.shake} transition={{ duration: tier === 0 ? 3 : 0.35, repeat: Infinity, repeatDelay: tier === 0 ? 0 : T.beat - 0.35, delay: T.hit + 0.15, ease: 'easeInOut' }}>
+                  <LevelCardView level={c.level} idx={c.idx} className={`big-card glow-${tier}`} extra={c.mods.blackout ? 1 : 0} />
                 </motion.div>
                 <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
                   <CardBack kind={c.level} style={{ borderRadius: 18 }} />
@@ -488,20 +510,33 @@ function CardOverlay({ state, me, room, local }: { state: State; me: P; room: Ga
   );
 }
 
-/** Efectos de fondo de la carta Oscura: destello inicial, ceniza que sube y gotas de tinta que caen. */
-function OscuroFx({ seed }: { seed: number }) {
-  const parts = useMemo(() => Array.from({ length: 22 }, (_, i) => {
+/** Intensidad de los efectos según el valor de la carta. `hit` = segundo del golpe fuerte del sonido. */
+const TIERS = [
+  { hit: 0.2, beat: 2.4, splash: 'var(--paper)', ring: 'var(--ink)', splashPulse: [1, 1.03, 1], shake: { y: [0, -5, 0], rotate: [0, 0.6, 0] } },
+  { hit: 0.6, beat: 1.4, splash: 'var(--ink)', ring: 'var(--paper)', splashPulse: [1, 1.05, 1, 1.02, 1], shake: { rotate: [0, -0.5, 0.4, 0], x: [0, -1, 1, 0] } },
+  { hit: 1.15, beat: 1.0, splash: 'var(--ink)', ring: 'var(--paper)', splashPulse: [1, 1.07, 1, 1.04, 1], shake: { rotate: [0, -0.8, 0.6, -0.4, 0], x: [0, -1.5, 1.5, -1, 0] } },
+];
+
+/** Fondo animado de la carta: destello en el golpe, viñeta que late y partículas que suben. */
+function CardFx({ tier, seed }: { tier: number; seed: number }) {
+  const T = TIERS[tier];
+  const count = [14, 18, 22][tier];
+  const parts = useMemo(() => Array.from({ length: count }, (_, i) => {
     const r = Math.sin(seed * 31 + i * 97) * 10000;
     const f = r - Math.floor(r);
     const g = (Math.sin(seed * 7 + i * 13) + 1) / 2;
-    return { x: f * 100, size: 2 + g * 5, dur: 5 + g * 6, delay: f * 5, drift: (g - 0.5) * 60 };
-  }), [seed]);
+    // Claro: motas de tinta. Penumbra: mitad tinta, mitad papel. Oscura: ceniza clara.
+    const ink = tier === 0 ? true : tier === 1 ? i % 2 === 0 : false;
+    return { x: f * 100, size: 2 + g * (tier === 0 ? 4 : 5), dur: (tier === 0 ? 7 : 5) + g * 6, delay: f * 5, drift: (g - 0.5) * 60, ink };
+  }), [seed, tier, count]);
   return (
-    <div className="oscuro-fx" aria-hidden>
-      <motion.div className="oscuro-flash" initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 0.9, 0] }} transition={{ duration: 1.5, times: [0, 0.74, 0.78, 1] }} />
-      <motion.div className="oscuro-vignette" animate={{ opacity: [0.75, 1, 0.75] }} transition={{ duration: 1.0, repeat: Infinity, delay: 1.3 }} />
+    <div className={`card-fx fx-${tier}`} aria-hidden>
+      <motion.div className="fx-flash" initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 0, [0.35, 0.7, 0.9][tier], 0] }}
+        transition={{ duration: T.hit + 0.35, times: [0, T.hit / (T.hit + 0.35), (T.hit + 0.04) / (T.hit + 0.35), 1] }} />
+      <motion.div className="fx-vignette" animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: T.beat, repeat: Infinity, delay: T.hit + 0.15 }} />
       {parts.map((p, i) => (
-        <motion.span key={i} className="ash" style={{ left: `${p.x}%`, width: p.size, height: p.size }}
+        <motion.span key={i} className={`ash ${p.ink ? 'ink' : ''}`} style={{ left: `${p.x}%`, width: p.size, height: p.size }}
           initial={{ y: '105vh', opacity: 0 }} animate={{ y: '-10vh', x: p.drift, opacity: [0, 0.8, 0.8, 0] }}
           transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'linear' }} />
       ))}
@@ -579,65 +614,128 @@ export function Final({ state, me, room, onLeave }: { state: State; me: P; room:
   const w = state.winner!;
   const winner = state.players[w]!;
   const iWon = w === me;
-  const [chosen, setChosen] = useState<number | null>(null);
+  const local = room.role === 'local';
   const blob = useMemo(() => blobPath(77, 50, 50, 44, 0.2, 12), []);
   return (
-    <div className="col center-v" style={{ alignItems: 'center' }}>
-      <motion.div style={{ position: 'relative', width: 260, height: 200, display: 'grid', placeItems: 'center' }} {...stagger(0)}>
-        <motion.svg viewBox="0 0 100 100" style={{ position: 'absolute', width: 260, height: 260, overflow: 'visible' }}
-          initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
-          <path d={blob} fill="var(--ink)" />
-        </motion.svg>
-        <div style={{ position: 'relative', color: 'var(--paper)', textAlign: 'center' }}>
-          <div className="eyebrow">{iWon && room.role !== 'local' ? 'Ganaste' : 'Ganó'}</div>
-          <div className="display" style={{ fontSize: 46, lineHeight: 1 }}>{winner.name}</div>
-          <div style={{ fontWeight: 700, marginTop: 6 }}>{state.players[0]!.score} — {state.players[1]!.score}</div>
+    <div className="col final">
+      <motion.div className="winner-row" {...stagger(0)}>
+        <div className="winner-blob">
+          <motion.svg viewBox="0 0 100 100" initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 140, damping: 11 }}>
+            <path d={blob} fill="var(--ink)" />
+          </motion.svg>
+          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 12 }}>♛</motion.span>
+        </div>
+        <div>
+          <div className="eyebrow">{iWon && !local ? 'Ganaste' : 'Ganó'}</div>
+          <div className="display winner-name">{winner.name}</div>
+          <div className="winner-score">{state.players[0]!.name} {state.players[0]!.score} — {state.players[1]!.score} {state.players[1]!.name}</div>
         </div>
       </motion.div>
 
       {state.phase === 'deseo' ? (
-        iWon ? (
-          <>
-            <motion.h2 className="display center" style={{ fontSize: 30 }} {...stagger(1)}>{room.role === 'local' ? `${winner.name}, elegí tu Deseo` : 'Elegí tu Deseo'}</motion.h2>
-            <motion.div className="deseo-grid" {...stagger(2)}>
-              {DESEO.map((_, i) => (
-                <motion.button key={i} data-tip="Elegí a ciegas: no sabés qué Deseo te toca." whileHover={{ y: -6, rotate: i % 2 ? 3 : -3 }} whileTap={{ scale: 0.9 }}
-                  initial={{ scale: 0, rotate: 40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.4 + i * 0.05 }}
-                  onClick={() => setChosen(i)}>
-                  <CardBack kind="deseo" style={{ boxShadow: 'var(--shadow-sm)' }} />
-                </motion.button>
-              ))}
-            </motion.div>
-            <motion.p className="center muted" {...stagger(3)}>Tocá una carta a ciegas, o espiá la lista:</motion.p>
-            <motion.div className="hand" style={{ justifyContent: 'flex-start' }} {...stagger(4)}>
-              {DESEO.map((d, i) => <button key={i} className="mini" style={{ flexBasis: 120 }} data-tip={d.t} onClick={() => room.dispatch({ type: 'deseo', idx: i })}><span className="s">♥</span>{d.n}</button>)}
-            </motion.div>
-            <Modal open={chosen !== null} onClose={() => setChosen(null)}>
-              <p className="center" style={{ fontWeight: 700 }}>¿Te quedás con esta carta a ciegas?</p>
-              <div className="actions" style={{ marginTop: 14, maxWidth: 'none' }}>
-                <Btn onClick={() => setChosen(null)}>Otra</Btn>
-                <Btn kind="primary" onClick={() => { room.dispatch({ type: 'deseo', idx: chosen! }); setChosen(null); }}>Dar vuelta</Btn>
-              </div>
-            </Modal>
-          </>
-        ) : (
-          <motion.div className="center" style={{ fontWeight: 700, display: 'flex', gap: 10 }} {...stagger(1)}>{winner.name} está eligiendo su Deseo <Dots /></motion.div>
-        )
+        <>
+          <motion.div className="center" {...stagger(1)}>
+            <h2 className="display" style={{ fontSize: 30, lineHeight: 1.05 }}>{iWon ? (local ? `${winner.name}, elegí tu Deseo` : 'Elegí tu Deseo') : `${winner.name} elige su Deseo`}</h2>
+            <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>{iWon ? 'Atrapá un corazón. No sabés cuál te toca.' : 'Mirá cómo atrapa uno de los corazones…'}</p>
+          </motion.div>
+          <HeartField canPick={iWon} onPick={(idx) => room.dispatch({ type: 'deseo', idx })} />
+        </>
       ) : (
         <>
-          <motion.div style={{ perspective: 1000 }} initial={{ y: 200, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 160, damping: 16 }}>
-            <motion.div initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: 0.6, duration: 0.7 }} style={{ transformStyle: 'preserve-3d', position: 'relative' }}>
-              <div style={{ backfaceVisibility: 'hidden' }}><NamedCardView kind="deseo" idx={state.deseo!} className="final-card" /></div>
-              <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}><CardBack kind="deseo" /></div>
+          <div className="deseo-reveal">
+            <FloatingHearts count={9} />
+            <motion.div style={{ perspective: 1000, position: 'relative', zIndex: 2 }} initial={{ y: 200, opacity: 0, scale: 0.4 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 0.2, type: 'spring', stiffness: 160, damping: 14 }}>
+              <motion.div initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: 0.55, duration: 0.8 }} style={{ transformStyle: 'preserve-3d', position: 'relative' }}>
+                <div style={{ backfaceVisibility: 'hidden' }}><NamedCardView kind="deseo" idx={state.deseo!} className="final-card" /></div>
+                <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}><CardBack kind="deseo" /></div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-          <motion.p className="center" style={{ fontWeight: 600 }} {...stagger(3)}>Se cumple esta noche o, como mucho, en 7 días.</motion.p>
-          <motion.div className="actions" {...stagger(4)}>
+          </div>
+          <motion.p className="center" style={{ fontWeight: 600, fontSize: 14 }} {...stagger(3)}>Se cumple esta noche o, como mucho, en 7 días.</motion.p>
+          <motion.div className="actions" style={{ alignSelf: 'center' }} {...stagger(4)}>
             <Btn data-tip="Cierra la sala y volvés al inicio." onClick={onLeave}>Salir</Btn>
             <Btn kind="primary" data-tip="Otra partida con los puntajes en cero." onClick={() => room.dispatch({ type: 'rematch' })}>Revancha</Btn>
           </motion.div>
         </>
       )}
+    </div>
+  );
+}
+
+const HEART = 'M50 88 C 20 66, 4 48, 8 28 C 12 10, 36 6, 50 24 C 64 6, 88 10, 92 28 C 96 48, 80 66, 50 88 Z';
+
+/** Corazones de tinta flotando. Cada uno esconde un Deseo; al tocarlo se elige. */
+function HeartField({ canPick, onPick }: { canPick: boolean; onPick: (idx: number) => void }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  // Cada corazón guarda un Deseo distinto, mezclado al azar en cada partida.
+  const perm = useMemo(() => {
+    const a = DESEO.map((_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }, []);
+  const hearts = useMemo(() => {
+    const n = DESEO.length, cols = 3, rows = Math.ceil(n / cols);
+    return Array.from({ length: n }, (_, i) => {
+      const r = (k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const col = i % cols, row = Math.floor(i / cols);
+      return {
+        left: ((col + 0.5 + (r(1) - 0.5) * 0.55) / cols) * 100,
+        top: ((row + 0.5 + (r(2) - 0.5) * 0.45) / rows) * 100,
+        size: 54 + r(3) * 26,
+        dx: 10 + r(4) * 18, dy: 10 + r(5) * 16,
+        dur: 3.2 + r(6) * 2.6, delay: r(7) * 2,
+        light: r(8) > 0.72,
+      };
+    });
+  }, []);
+  const choose = (i: number) => {
+    if (!canPick || picked !== null) return;
+    setPicked(i);
+    setTimeout(() => onPick(perm[i]), 1100);
+  };
+  return (
+    <motion.div className="heart-field" {...stagger(2)}>
+      {hearts.map((h, i) => {
+        const isPicked = picked === i;
+        const gone = picked !== null && !isPicked;
+        return (
+          <motion.button key={i} className={`heart ${h.light ? 'light' : ''}`} disabled={!canPick || picked !== null}
+            aria-label="Elegir este corazón" data-tip={canPick ? 'Tocá para quedarte con este Deseo' : undefined}
+            style={{ left: `${h.left}%`, top: `${h.top}%`, width: h.size, height: h.size, zIndex: isPicked ? 10 : 1 }}
+            initial={{ scale: 0, opacity: 0 }}
+            animate={isPicked
+              ? { scale: [1, 1.5, 1.25, 2.4], rotate: [0, -12, 10, 0], x: 0, y: 0, opacity: [1, 1, 1, 0] }
+              : gone
+                ? { scale: 0.2, opacity: 0, y: -120 }
+                : { scale: 1, opacity: 1, x: [0, h.dx, -h.dx * 0.6, 0], y: [0, -h.dy, h.dy * 0.7, 0], rotate: [0, 8, -6, 0] }}
+            transition={isPicked
+              ? { duration: 1.1, times: [0, 0.3, 0.6, 1] }
+              : gone
+                ? { duration: 0.5, delay: (i % 5) * 0.04 }
+                : { duration: h.dur, delay: h.delay, repeat: Infinity, ease: 'easeInOut', scale: { delay: 0.2 + i * 0.04, type: 'spring', stiffness: 260, damping: 12 }, opacity: { delay: 0.2 + i * 0.04 } }}
+            whileHover={canPick && picked === null ? { scale: 1.18 } : undefined}
+            whileTap={canPick && picked === null ? { scale: 0.85 } : undefined}
+            onClick={() => choose(i)}>
+            <svg viewBox="0 0 100 100"><path d={HEART} /></svg>
+          </motion.button>
+        );
+      })}
+    </motion.div>
+  );
+}
+
+/** Corazoncitos que suben detrás del Deseo revelado. */
+function FloatingHearts({ count }: { count: number }) {
+  const items = useMemo(() => Array.from({ length: count }, (_, i) => ({ x: (i / count) * 100 + 5, s: 14 + (i * 7) % 18, d: 4 + (i * 1.3) % 3, delay: (i * 0.7) % 3 })), [count]);
+  return (
+    <div className="floating-hearts" aria-hidden>
+      {items.map((h, i) => (
+        <motion.svg key={i} viewBox="0 0 100 100" style={{ left: `${h.x}%`, width: h.s, height: h.s }}
+          initial={{ y: 40, opacity: 0 }} animate={{ y: -320, opacity: [0, 0.9, 0], rotate: [0, 15, -10] }}
+          transition={{ duration: h.d, delay: h.delay, repeat: Infinity, ease: 'easeOut' }}>
+          <path d={HEART} />
+        </motion.svg>
+      ))}
     </div>
   );
 }
