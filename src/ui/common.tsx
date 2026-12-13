@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ReactNode } from 'react';
-import { UNLOCK, WIN } from '../game/engine';
+import { RULETA_EVERY, UNLOCK, WIN } from '../game/engine';
 
 export function Modal({ open, onClose, children, dark }: { open: boolean; onClose?: () => void; children: ReactNode; dark?: boolean }) {
   return (
@@ -27,7 +27,8 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
         <p><b>En tu turno</b> elegís un mazo: <b>○ Claro</b> (suave, 1 punto), <b>◐ Penumbra</b> (picante, 2) u <b>● Oscuro</b> (+18, 3). Cumplís la carta y sumás.</p>
         <p><b>Si no querés cumplirla:</b> usás un <b>Pase</b> (tenés 3, sin penalidad) o la rechazás y tu pareja se lleva los puntos.</p>
         <p><b>Verdades:</b> si tu pareja no te cree, puede pedir que saques otra carta del mismo nivel.</p>
-        <p><b>La oscuridad se gana:</b> el mazo Oscuro se abre cuando alguien llega a {UNLOCK} puntos. Cada carta Oscura cumplida te da un <b>Comodín</b>.</p>
+        <p><b>La oscuridad se gana:</b> el mazo Oscuro se abre cuando alguien llega a {UNLOCK} puntos.</p>
+        <p><b>Ronda comodín:</b> al empezar y cada {RULETA_EVERY / 2} rondas, la ruleta gira sola para cada uno y lo que sale va a la mano.</p>
         <p><b>Comodines:</b> se juegan en tu turno, antes de sacar carta. El Escudo se usa cuando ya tenés la carta delante.</p>
         <p><b>Palabra de seguridad: «Luz».</b> Cualquiera de los dos la toca y la carta se cancela, sin perder puntos y sin preguntas.</p>
         <p className="muted">Regla de oro: nadie hace nada que no quiera.</p>

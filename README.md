@@ -8,7 +8,8 @@ Juego web en tiempo real para dos jugadores conectados desde sus propios disposi
 
 - Tres mazos: **○ Claro** (suave, 1 punto), **◐ Penumbra** (picante, 2) y **● Oscuro** (+18, 3).
 - En tu turno elegís un mazo y cumplís la carta. Si no querés, usás un **Pase** (3 por jugador) o la rechazás y tu pareja suma los puntos.
-- El mazo Oscuro se abre cuando alguien llega a **8 puntos**. Cada carta Oscura cumplida da un **Comodín**.
+- El mazo Oscuro se abre cuando alguien llega a **8 puntos**.
+- **Ronda comodín:** al empezar y cada 3 rondas, una ruleta gira sola para cada jugador y le da un **Comodín**.
 - Gana quien llegue primero a **21** y elige un **Deseo**.
 - Palabra de seguridad: **«Luz»**. Cualquiera la toca y la carta se cancela, sin perder puntos.
 

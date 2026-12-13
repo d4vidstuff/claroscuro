@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { COMODIN, DESEO } from '../game/cards';
-import { C, DECK_TEXT, LEVELS, Level, P, State, UNLOCK, WIN } from '../game/engine';
+import { C, DECK_TEXT, LEVELS, Level, P, RULETA_EVERY, State, UNLOCK, WIN, turnsToRuleta } from '../game/engine';
 import { Room, RoomSnapshot, normalizeCode } from '../net/room';
 import { CardBack, LevelCardView, NamedCardView } from './cards';
 import { Btn, Modal, RulesModal, stagger } from './common';
 import { Avatar, Dots, Moon, blobPath } from './ink';
+import { Ruleta } from './ruleta';
 
 const other = (p: P): P => (p === 0 ? 1 : 0);
 
@@ -217,9 +218,17 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         <AnimatePresence mode="wait">
           <motion.div key={state.turn + '-' + state.phase} className="status"
             initial={{ opacity: 0, y: 14, rotate: -3 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -14 }}>
-            {state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
+            {state.phase === 'ruleta' ? 'Ronda comodín' : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
           </motion.div>
         </AnimatePresence>
+        {state.phase !== 'ruleta' && (() => {
+          const n = turnsToRuleta(state);
+          return (
+            <span className="chip" data-tip={`Cada ${RULETA_EVERY / 2} rondas los dos giran la ruleta y ganan un comodín.`}>
+              ✦ Ronda comodín {n === 1 ? 'en el próximo turno' : `en ${n} turnos`}
+            </span>
+          );
+        })()}
         {modChips.length > 0 && <div className="chips">{modChips.map(([c, t]) => <span key={c} className="chip dark" data-tip={t}>{c}</span>)}</div>}
         {!snap.partnerOnline && <span className="chip" data-tip="Cuando vuelva a abrir la página, la partida sigue donde quedó.">{state.players[opp]!.name} se desconectó. Esperando…</span>}
         {snap.status === 'reconnecting' && <span className="chip">Reconectando…</span>}
@@ -230,7 +239,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
           const locked = lv === 'oscuro' && !state.unlocked;
           const can = myTurn && !locked && !state.orders;
           const L = LEVELS[lv];
-          const desc = lv === 'claro' ? 'Cartas suaves para entrar en clima.' : lv === 'penumbra' ? 'Cartas picantes: besos, prendas y confesiones.' : 'Cartas +18. Al cumplir una, ganás un comodín.';
+          const desc = lv === 'claro' ? 'Cartas suaves para entrar en clima.' : lv === 'penumbra' ? 'Cartas picantes: besos, prendas y confesiones.' : 'Cartas +18, las que más puntos dan.';
           const why = locked ? ` Se abre cuando alguien llegue a ${UNLOCK} puntos.` : !myTurn ? ' Esperá tu turno para sacar.' : state.orders ? ' Primero terminen «A tus órdenes».' : ' Tocá para sacar una carta.';
           return (
             <motion.button key={lv} className="deck" aria-disabled={!can} aria-label={`Mazo ${L.name}`}
@@ -248,7 +257,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
 
       <motion.div {...stagger(4)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="eyebrow" data-tip="Cartas de poder. Se juegan en tu turno, antes de sacar carta." style={{ alignSelf: 'flex-start' }}>Tus comodines</div>
-        {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Todavía no tenés. Cumplí una carta Oscura para ganar uno.</p> : (
+        {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>No tenés comodines. En la próxima Ronda comodín girás la ruleta y ganás uno.</p> : (
           <div className="hand">
             {pl.hand.map((id, i) => (
               <motion.button key={id + '-' + i} className="mini" data-tip={COMODIN[id].t} onClick={() => setPick(id)}
@@ -261,6 +270,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       </motion.div>
 
       <CardOverlay state={state} me={me} room={room} />
+      <AnimatePresence>{state.phase === 'ruleta' && state.ruleta && <Ruleta key={state.ruleta.n} state={state} />}</AnimatePresence>
       <OrdersBar state={state} me={me} room={room} />
 
       <Modal open={pick !== null} onClose={() => setPick(null)}>

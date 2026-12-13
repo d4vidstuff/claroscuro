@@ -1,5 +1,5 @@
 import Peer, { DataConnection, PeerOptions } from 'peerjs';
-import { Action, apply, createState, newPlayer, P, State } from '../game/engine';
+import { Action, apply, createState, newPlayer, P, RULETA_MS, State } from '../game/engine';
 
 const PREFIX = 'claroscuro-v1-';
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -81,6 +81,7 @@ export class Room {
       state = createState(code, name);
     }
     r.set({ state, me: 0 });
+    r.scheduleRuleta(state);
     r.startHost(0);
     return r;
   }
@@ -141,7 +142,17 @@ export class Room {
     });
   }
 
+  private ruletaTimer: number | undefined;
+  /** La ruleta gira sola: el anfitrión reparte los comodines cuando termina la animación. */
+  private scheduleRuleta(s: State) {
+    if (this.role !== 'host' || s.phase !== 'ruleta' || !s.ruleta) return;
+    const n = s.ruleta.n;
+    clearTimeout(this.ruletaTimer);
+    this.ruletaTimer = window.setTimeout(() => this.dispatchAs({ type: 'ruletaDone', n }, 0), Math.max(300, s.ruleta.at + RULETA_MS - Date.now()));
+  }
+
   private commit(s: State) {
+    if (s.phase === 'ruleta' && s.ruleta && s.ruleta.n !== this.snap.state?.ruleta?.n) this.scheduleRuleta(s);
     localStorage.setItem('cs-host-' + this.code, JSON.stringify(s));
     this.set({ state: s });
     if (this.conn?.open) this.conn.send({ t: 'state', state: s });
@@ -215,6 +226,7 @@ export class Room {
   leave() {
     this.dead = true;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.ruletaTimer);
     this.conn?.close();
     this.peer?.destroy();
     sessionStorage.removeItem('cs-session');

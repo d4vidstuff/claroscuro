@@ -2,7 +2,7 @@ import { CLARO, PENUMBRA, OSCURO, COMODIN, DESEO } from './cards';
 
 export type Level = 'claro' | 'penumbra' | 'oscuro';
 export type P = 0 | 1;
-export type Phase = 'lobby' | 'pacto' | 'quien' | 'turn' | 'card' | 'deseo' | 'final';
+export type Phase = 'lobby' | 'pacto' | 'quien' | 'ruleta' | 'turn' | 'card' | 'deseo' | 'final';
 
 export const LEVELS: Record<Level, { name: string; pts: number; tag: string; sym: string }> = {
   claro: { name: 'Claro', pts: 1, tag: 'Suave', sym: '○' },
@@ -12,6 +12,10 @@ export const LEVELS: Record<Level, { name: string; pts: number; tag: string; sym
 export const DECK_TEXT = { claro: CLARO, penumbra: PENUMBRA, oscuro: OSCURO };
 export const WIN = 21;
 export const UNLOCK = 8;
+/** Cada cuántos turnos (sumando los dos jugadores) hay Ronda Comodín. 6 = cada 3 rondas. */
+export const RULETA_EVERY = 6;
+/** Duración de la animación de la ruleta; después el anfitrión sigue solo. */
+export const RULETA_MS = 10500;
 
 // Índices de comodines (ver cards.ts)
 export const C = { ROBO: 0, ESCUDO: 1, DELEGAR: 2, DOBLE: 3, ESPEJO: 4, PRENDA: 5, ORDENES: 6, APAGON: 7, MONEDA: 8 };
@@ -37,7 +41,7 @@ export interface CurrentCard {
 
 export interface GameEvent {
   id: number;
-  kind: 'score' | 'unlock' | 'coin' | 'comodin' | 'luz' | 'otra' | 'start' | 'pase' | 'reject' | 'draw' | 'deseo' | 'orders';
+  kind: 'score' | 'unlock' | 'coin' | 'comodin' | 'luz' | 'otra' | 'start' | 'pase' | 'reject' | 'draw' | 'deseo' | 'orders' | 'ruleta';
   scores?: { p: P; delta: number }[];
   text?: string;
   coin?: 'cara' | 'ceca';
@@ -60,6 +64,8 @@ export interface State {
   deseo: number | null;
   event: GameEvent | null;
   round: number;
+  /** Ronda Comodín en curso: resultado de cada jugador, en el orden en que giran. */
+  ruleta: { order: [P, P]; results: [number, number]; n: number; at: number } | null;
 }
 
 export type Action =
@@ -72,7 +78,8 @@ export type Action =
   | { type: 'comodin'; id: number }
   | { type: 'endOrders' }
   | { type: 'deseo'; idx: number | 'random' }
-  | { type: 'rematch' };
+  | { type: 'rematch' }
+  | { type: 'ruletaDone'; n: number };
 
 const noMods = (): Mods => ({ double: false, delegate: false, mirror: false, blackout: false });
 const other = (p: P): P => (p === 0 ? 1 : 0);
@@ -102,7 +109,7 @@ export function createState(code: string, hostName: string): State {
     v: 1, code, phase: 'lobby',
     players: [newPlayer(hostName), null],
     turn: 0, ...freshDecks(), unlocked: false, card: null,
-    mods: [noMods(), noMods()], orders: null, winner: null, deseo: null, event: null, round: 0,
+    mods: [noMods(), noMods()], orders: null, winner: null, deseo: null, event: null, round: 0, ruleta: null,
   };
 }
 
@@ -128,8 +135,6 @@ function addScore(s: State, list: { p: P; delta: number }[]) {
 function startGame(s: State) {
   s.players.forEach((pl) => { if (pl) { pl.score = 0; pl.pases = 3; pl.hand = []; } });
   Object.assign(s, freshDecks());
-  s.players[0]!.hand.push(drawFrom(s, 'comodin'));
-  s.players[1]!.hand.push(drawFrom(s, 'comodin'));
   s.unlocked = false; s.card = null; s.mods = [noMods(), noMods()]; s.orders = null;
   s.winner = null; s.deseo = null; s.round = 0;
 }
@@ -155,12 +160,27 @@ function maybeUnlock(s: State, prev: GameEvent): GameEvent {
   return prev;
 }
 
+let ruletaN = 0;
+/** Arranca una Ronda Comodín: cada jugador gira la ruleta (el resultado lo decide el anfitrión). */
+function startRuleta(s: State) {
+  const spin = () => Math.floor(Math.random() * COMODIN.length);
+  s.ruleta = { order: [s.turn, other(s.turn)], results: [spin(), spin()], n: ++ruletaN + Date.now() % 100000, at: Date.now() };
+  s.phase = 'ruleta';
+  s.event = ev({ kind: 'ruleta' });
+}
+
 function endTurn(s: State) {
   if (s.card) s.discard[s.card.level].push(s.card.idx);
   s.card = null;
   s.turn = other(s.turn);
   s.round++;
   s.phase = 'turn';
+  if (s.round % RULETA_EVERY === 0) startRuleta(s);
+}
+
+/** Turnos que faltan para la próxima Ronda Comodín. */
+export function turnsToRuleta(s: State): number {
+  return RULETA_EVERY - (s.round % RULETA_EVERY);
 }
 
 /** Aplica una acción hecha por el jugador `by`. Devuelve el nuevo estado o null si no es válida. */
@@ -181,8 +201,7 @@ export function apply(prev: State, a: Action, by: P): State | null {
       if (s.phase !== 'quien') return null;
       startGame(s);
       s.turn = a.p;
-      s.phase = 'turn';
-      s.event = ev({ kind: 'start', by: a.p });
+      startRuleta(s);
       return s;
     }
     case 'draw': {
@@ -205,12 +224,7 @@ export function apply(prev: State, a: Action, by: P): State | null {
         const list: { p: P; delta: number }[] = [{ p: c.owner, delta: pts }];
         if (c.mods.mirror) list.push({ p: other(c.owner), delta: LEVELS[c.level].pts });
         addScore(s, list);
-        let text: string | undefined;
-        if (c.level === 'oscuro') {
-          s.players[c.owner]!.hand.push(drawFrom(s, 'comodin'));
-          text = `${s.players[c.owner]!.name} robó un comodín`;
-        }
-        e = ev({ kind: 'score', scores: list, text, by });
+        e = ev({ kind: 'score', scores: list, by });
       } else if (a.how === 'pase') {
         if (doer.pases <= 0) return null;
         doer.pases--;
@@ -229,7 +243,10 @@ export function apply(prev: State, a: Action, by: P): State | null {
       }
       if (afterScore(s)) { s.event = e; return s; }
       s.event = maybeUnlock(s, e);
+      const ev0 = s.event;
       endTurn(s);
+      // Si arranca la ruleta, conservamos el evento de puntos (la ruleta se dibuja por la fase).
+      s.event = ev0;
       return s;
     }
     case 'luz': {
@@ -304,6 +321,16 @@ export function apply(prev: State, a: Action, by: P): State | null {
       s.deseo = a.idx === 'random' ? Math.floor(Math.random() * DESEO.length) : a.idx;
       s.phase = 'final';
       s.event = ev({ kind: 'deseo', by });
+      return s;
+    }
+    case 'ruletaDone': {
+      if (s.phase !== 'ruleta' || !s.ruleta || s.ruleta.n !== a.n) return null;
+      const r = s.ruleta;
+      s.players[r.order[0]]!.hand.push(r.results[0]);
+      s.players[r.order[1]]!.hand.push(r.results[1]);
+      s.ruleta = null;
+      s.phase = 'turn';
+      s.event = s.round === 0 ? ev({ kind: 'start', by: s.turn }) : ev({ kind: 'comodin', text: 'Comodines repartidos' });
       return s;
     }
     case 'rematch': {
