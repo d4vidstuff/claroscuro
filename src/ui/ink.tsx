@@ -164,18 +164,38 @@ export function Moon({ size = 92 }: { size?: number }) {
 }
 
 /* ---------- Manchas decorativas de fondo ---------- */
+/** Gotas que salen de una mancha en una dirección, cada vez más chicas, como un salpicón de verdad. */
+function trail(seed: number, angleDeg: number, count: number, from: number, to: number, r0: number, r1: number) {
+  const rand = rng(seed);
+  const a = (angleDeg * Math.PI) / 180;
+  return Array.from({ length: count }, (_, i) => {
+    const k = count === 1 ? 0 : i / (count - 1);
+    const d = from + (to - from) * k + (rand() - 0.5) * 6;
+    const side = (rand() - 0.5) * (6 + 14 * k); // se abren a medida que se alejan
+    return {
+      x: 50 + Math.cos(a) * d - Math.sin(a) * side,
+      y: 50 + Math.sin(a) * d + Math.cos(a) * side,
+      r: Math.max(0.7, r0 + (r1 - r0) * k + (rand() - 0.5) * 1.2),
+    };
+  });
+}
+
 export function Deco() {
   const a = useMemo(() => splatPath(21, 30), []);
   const b = useMemo(() => blobPath(8, 50, 50, 30, 0.2, 9), []);
-  const da = useMemo(() => droplets(21, 9, 44, 66), []);
+  // Arriba a la izquierda: salpicón que entra en diagonal hacia el centro de la pantalla
+  const ta = useMemo(() => [...trail(5, 14, 6, 42, 80, 4, 1.1), ...trail(9, 64, 3, 42, 58, 2.6, 1)], []);
+  // Abajo a la derecha: gotas que suben hacia la izquierda
+  const tb = useMemo(() => [...trail(12, 192, 5, 38, 72, 3.4, 1), ...trail(17, 238, 2, 38, 50, 2, 1.1)], []);
   return (
     <>
-      <svg className="deco" viewBox="0 0 100 100" style={{ width: 220, left: -70, top: -60, opacity: 0.9 }}>
+      <svg className="deco" viewBox="0 0 100 100" style={{ width: 'clamp(160px, 42vw, 230px)', left: 'calc(clamp(160px, 42vw, 230px) * -0.4)', top: 'calc(clamp(160px, 42vw, 230px) * -0.38)' }}>
         <path d={a} fill="var(--ink)" />
-        {da.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="var(--ink)" />)}
+        {ta.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="var(--ink)" />)}
       </svg>
-      <svg className="deco" viewBox="0 0 100 100" style={{ width: 160, right: -50, bottom: -40 }}>
+      <svg className="deco" viewBox="0 0 100 100" style={{ width: 'clamp(130px, 34vw, 180px)', right: 'calc(clamp(130px, 34vw, 180px) * -0.36)', bottom: 'calc(clamp(130px, 34vw, 180px) * -0.36)' }}>
         <path d={b} fill="var(--ink)" />
+        {tb.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="var(--ink)" />)}
       </svg>
     </>
   );

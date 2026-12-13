@@ -266,7 +266,7 @@ p { margin: 0; line-height: 1.5; }
 .tick { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; border: 2px solid var(--ink); border-radius: 999px; padding: 2px 10px; }
 .tick.ok { background: var(--ink); color: var(--paper); }
 
-.deco { position: fixed; pointer-events: none; z-index: 0; }
+.deco { position: fixed; pointer-events: none; z-index: 0; overflow: visible; }
 .err { background: var(--ink); color: var(--paper); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 14px; text-align: center; }
 .link-btn { background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; font-weight: 700; cursor: pointer; padding: 6px; }
 
