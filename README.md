@@ -23,7 +23,7 @@ Al pasar el cursor por encima de cualquier elemento aparece una explicación cor
 - Vite + React + TypeScript
 - [PeerJS](https://peerjs.com) (WebRTC): conexión directa entre los dos navegadores, sin base de datos. El anfitrión guarda el estado oficial de la partida y lo reparte; si alguien recarga la página, se reconecta solo.
 - framer-motion para las transiciones de tinta y las animaciones.
-- Sonidos sintetizados en vivo con Web Audio (`src/sound/`): no hay archivos de audio. Se pueden silenciar con el botón del parlante.
+- Sonidos: muestras CC0 de Kenney y OpenGameArt, procesadas para el juego (`public/sfx/`, créditos en `public/sfx/CREDITOS.md`, script en `tools/sfx/`). Se pueden silenciar con el botón del parlante.
 
 ## Desarrollo
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { C, LEVELS, P, State } from '../game/engine';
 import { SEG_DEG, SPIN, SPIN_EASE, startOf, target } from '../ui/ruleta';
-import { sfx, unlockAudio } from './sfx';
+import { preloadSounds, sfx, unlockAudio } from './sfx';
 
 /** Curva cubic-bezier (la misma del giro de la ruleta): progreso en el tiempo x → valor y. */
 function bezier(x1: number, y1: number, x2: number, y2: number) {
@@ -97,6 +97,9 @@ export function useGameSounds(state: State | null, me: P | null) {
 /** Desbloquea el audio con el primer toque y hace "clic" en cada botón. */
 export function useClickSounds() {
   useEffect(() => {
+    // Descarga los sonidos apenas abre la página, así están listos para el primer toque.
+    const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+    idle(() => preloadSounds());
     const down = (e: PointerEvent) => {
       unlockAudio();
       const el = (e.target as Element)?.closest?.('button, [role=checkbox]');
