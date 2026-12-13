@@ -4,6 +4,8 @@ import { SOS } from '../game/cards';
 import { CurrentCard, DECK_TEXT, LEVELS, Level, Options, SHOT_MS, SHOT_SEGMENTS, SOS_BASE, State, cardAt } from '../game/engine';
 import { sfx } from '../sound/sfx';
 import { fmtTime } from './cards';
+import { iconFor } from './cardIcons';
+import { CardIcon } from './icons';
 import { Btn } from './common';
 import { blobPath } from './ink';
 
@@ -224,7 +226,7 @@ export function DeckViewer({ open, onClose, state }: { open: boolean; onClose: (
                       return (
                         <div key={idx} className={`dv-card ${status} ${c.sos ? 'sos' : ''}`}
                           data-tip={status === 'locked' ? 'Expansión «Sos mía/o…»: se activa al crear la sala.' : status === 'used' ? 'Ya salió en esta partida.' : status === 'current' ? 'Es la carta que está en juego.' : undefined}>
-                          <span className="dv-k">{c.sos ? `♥ ${c.pose} · ${fmtTime(c.secs!)}` : c.k === 'V' ? 'Verdad' : 'Reto'}{status === 'locked' ? ' 🔒' : ''}</span>
+                          <span className="dv-k"><CardIcon name={iconFor(level, idx)} className="dv-ico" />{c.sos ? `♥ ${c.pose} · ${fmtTime(c.secs!)}` : c.k === 'V' ? 'Verdad' : 'Reto'}{status === 'locked' ? ' 🔒' : ''}</span>
                           <span className="dv-t">{c.t}</span>
                         </div>
                       );

@@ -2,6 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMODIN, DESEO } from '../game/cards';
 import { C, DEFAULT_OPTS, LEVELS, Level, Options, P, RULETA_EVERY, SHOT_EVERY, State, UNLOCK, WIN, cardAt, turnsToRuleta, turnsToShot } from '../game/engine';
+import { COMODIN_ICONS } from './cardIcons';
+import { CardIcon } from './icons';
 import { DeckViewer, OptionChips, OptionsPanel, PoseTimer, ShotGlass, ShotWheel } from './extras';
 import { Room, RoomSnapshot, normalizeCode } from '../net/room';
 import type { GameRoom } from '../net/local';
@@ -417,7 +419,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
             {pl.hand.map((id, i) => (
               <motion.button key={id + '-' + i} className="mini" data-tip={COMODIN[id].t} onClick={() => setPick(id)}
                 initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: i % 2 ? 2 : -2 }} whileTap={{ scale: 0.9 }}>
-                <span className="s">✦</span>{COMODIN[id].n}
+                <CardIcon name={COMODIN_ICONS[id]} className="mini-ico" />{COMODIN[id].n}
               </motion.button>
             ))}
           </div>

@@ -624,3 +624,33 @@ button[data-tip], .deck[data-tip], [role=checkbox][data-tip] { cursor: pointer; 
 .dv-card.locked { background: var(--pink-l); border-style: dashed; box-shadow: none; opacity: .75; }
 .dv-card.locked .dv-t { filter: blur(3px); user-select: none; }
 @media (min-width: 700px) { .dv-t { font-size: 13px; } .dv-k { font-size: 9.5px; } }
+
+/* =================== ÍCONOS DE CARTAS =================== */
+.card-icon { display: block; overflow: visible; color: var(--ink); }
+.card-icon :is(path, circle, rect, ellipse) { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.card-icon .f { fill: currentColor; }
+.card-icon .p { stroke: #fffdf8; }
+.card-icon .pf { fill: #fffdf8; stroke: none; }
+.card-icon .thin { stroke-width: 2.2; }
+
+/* Íconos dentro de las cartas */
+.card .ci { display: flex; justify-content: center; margin-top: 3%; }
+.card .ci .card-icon { width: 21%; height: auto; aspect-ratio: 1; }
+.card .ci.named { margin-top: 6%; }
+.card .ci.named .card-icon { width: 24%; }
+.card.comodin .ti, .card.deseo .ti { margin-top: 3%; }
+.card .tx { font-size: .96em; }
+.card.sos .pose-row { display: flex; align-items: center; justify-content: center; gap: 6%; margin-top: 3%; padding: 0 6%; }
+.card.sos .pose-row .card-icon { width: 19%; flex: 0 0 auto; height: auto; aspect-ratio: 1; color: var(--pink-d); }
+.card.sos .pose-row .pose-title { margin-top: 0; padding: 0; text-align: left; }
+.card.sos .card-icon .p, .card.sos .card-icon .pf { stroke: #fff6fa; }
+.card.sos .card-icon .pf { fill: #fff6fa; }
+.dv-k { display: flex; align-items: center; gap: 4px; }
+.dv-ico { width: 15px; height: 15px; flex: 0 0 auto; }
+.dv-ico :is(path, circle, rect, ellipse) { stroke-width: 3.4; }
+.dv-card.used .card-icon { color: #cfcac0; }
+.dv-card.used .card-icon .p { stroke: #4a4743; } .dv-card.used .card-icon .pf { fill: #4a4743; }
+.dv-card.current .card-icon { color: var(--paper); }
+.dv-card.current .card-icon .p { stroke: var(--ink); } .dv-card.current .card-icon .pf { fill: var(--ink); }
+.dv-card.sos .card-icon { color: var(--pink-d); }
+.mini .mini-ico { width: 20px; height: 20px; }
