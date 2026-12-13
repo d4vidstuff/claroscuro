@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMODIN, DESEO } from '../game/cards';
 import { C, DECK_TEXT, LEVELS, Level, P, RULETA_EVERY, State, UNLOCK, WIN, turnsToRuleta } from '../game/engine';
 import { Room, RoomSnapshot, normalizeCode } from '../net/room';
+import type { GameRoom } from '../net/local';
 import { CardBack, LevelCardView, NamedCardView } from './cards';
 import { Btn, Modal, RulesModal, stagger } from './common';
 import { Avatar, Dots, Moon, blobPath } from './ink';
@@ -11,7 +12,7 @@ import { Ruleta } from './ruleta';
 const other = (p: P): P => (p === 0 ? 1 : 0);
 
 /* =================== INICIO =================== */
-export function Home({ onCreate, onJoin }: { onCreate: (name: string) => void; onJoin: () => void }) {
+export function Home({ onCreate, onJoin, onLocal, onResumeLocal }: { onCreate: (name: string) => void; onJoin: () => void; onLocal: () => void; onResumeLocal?: () => void }) {
   const [name, setName] = useState(localStorage.getItem('cs-name') || '');
   const [adult, setAdult] = useState(localStorage.getItem('cs-18') === '1');
   const [rules, setRules] = useState(false);
@@ -37,6 +38,15 @@ export function Home({ onCreate, onJoin }: { onCreate: (name: string) => void; o
         <Btn wide disabled={!adult} data-tip="Si tu pareja ya creó una sala, entrá con su código de 4 letras." onClick={() => { if (name.trim()) save(); localStorage.setItem('cs-18', '1'); onJoin(); }}>
           Tengo un código
         </Btn>
+        <div className="or"><span>o</span></div>
+        <Btn wide disabled={!adult} data-tip="Los dos juegan en este mismo celu o compu, pasándoselo en cada turno. No hace falta internet." onClick={() => { localStorage.setItem('cs-18', '1'); onLocal(); }}>
+          <span className="ico">⇄</span> Jugar en este dispositivo
+        </Btn>
+        {onResumeLocal && (
+          <button className="link-btn" style={{ alignSelf: 'center' }} data-tip="Retomás la partida que quedó a medias en este dispositivo." onClick={onResumeLocal}>
+            Seguir la partida guardada en este dispositivo
+          </button>
+        )}
       </motion.div>
       <motion.div className="center" {...stagger(2)}>
         <button className="link-btn" data-tip="Las reglas completas en un minuto." onClick={() => setRules(true)}>¿Cómo se juega?</button>
@@ -88,6 +98,41 @@ export function Join({ initialCode, onJoin, onBack }: { initialCode: string; onJ
   );
 }
 
+/* =================== PARTIDA LOCAL =================== */
+export function LocalSetup({ onStart, onBack }: { onStart: (a: string, b: string) => void; onBack: () => void }) {
+  const [a, setA] = useState(localStorage.getItem('cs-name') || '');
+  const [b, setB] = useState(localStorage.getItem('cs-name-2') || '');
+  const ok = a.trim() && b.trim();
+  return (
+    <div className="col center-v">
+      <motion.div className="center" {...stagger(0)}>
+        <div className="eyebrow">En este dispositivo</div>
+        <h2 className="display boil" style={{ fontSize: 46, marginTop: 6 }}>Los dos acá</h2>
+      </motion.div>
+      <motion.div className="duo" {...stagger(1)}>
+        <Avatar name={a || '?'} seed={5} />
+        <span className="amp">&amp;</span>
+        <Avatar name={b || '?'} seed={18} light />
+      </motion.div>
+      <motion.div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }} {...stagger(2)}>
+        <label className="field">
+          <span className="eyebrow">Jugador/a 1</span>
+          <input className="input" maxLength={16} value={a} placeholder="Nombre" onChange={(e) => setA(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="eyebrow">Jugador/a 2</span>
+          <input className="input" maxLength={16} value={b} placeholder="Nombre" onChange={(e) => setB(e.target.value)} />
+        </label>
+        <p className="muted" style={{ fontSize: 13 }}>Se pasan el celu o la compu en cada turno. La pantalla siempre dice a quién le toca.</p>
+        <Btn kind="primary" wide disabled={!ok} data-tip="Empieza la partida en este dispositivo." onClick={() => {
+          localStorage.setItem('cs-name', a.trim()); localStorage.setItem('cs-name-2', b.trim()); onStart(a.trim(), b.trim());
+        }}>A jugar</Btn>
+      </motion.div>
+      <motion.div className="center" {...stagger(3)}><button className="link-btn" onClick={onBack}>Volver</button></motion.div>
+    </div>
+  );
+}
+
 /* =================== SALA DE ESPERA =================== */
 export function Lobby({ room, snap, onLeave }: { room: Room; snap: RoomSnapshot; onLeave: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -135,7 +180,8 @@ export function Lobby({ room, snap, onLeave }: { room: Room; snap: RoomSnapshot;
 }
 
 /* =================== PACTO =================== */
-export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) {
+export function Pacto({ state, me, room }: { state: State; me: P; room: GameRoom }) {
+  const local = room.role === 'local';
   const [a, b] = state.players as [State['players'][0], NonNullable<State['players'][1]>];
   const mine = state.players[me]!;
   if (state.phase === 'quien') {
@@ -162,9 +208,9 @@ export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) 
   return (
     <div className="col center-v">
       <motion.div className="duo" {...stagger(0)}>
-        <div className="p"><Avatar name={a.name} seed={5} /><span>{a.name}</span><span className={`tick ${a.accepted ? 'ok' : ''}`}>{a.accepted ? 'Acepta' : '…'}</span></div>
+        <div className="p"><Avatar name={a.name} seed={5} /><span>{a.name}</span>{!local && <span className={`tick ${a.accepted ? 'ok' : ''}`}>{a.accepted ? 'Acepta' : '…'}</span>}</div>
         <span className="amp">&amp;</span>
-        <div className="p"><Avatar name={b.name} seed={18} light /><span>{b.name}</span><span className={`tick ${b.accepted ? 'ok' : ''}`}>{b.accepted ? 'Acepta' : '…'}</span></div>
+        <div className="p"><Avatar name={b.name} seed={18} light /><span>{b.name}</span>{!local && <span className={`tick ${b.accepted ? 'ok' : ''}`}>{b.accepted ? 'Acepta' : '…'}</span>}</div>
       </motion.div>
       <motion.div className="panel" {...stagger(1)}>
         <h2 className="display" style={{ fontSize: 34, marginBottom: 12 }}>El pacto</h2>
@@ -175,7 +221,9 @@ export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) 
         </div>
       </motion.div>
       <motion.div {...stagger(2)}>
-        {mine.accepted
+        {local
+          ? <Btn kind="primary" wide data-tip="Los dos aceptan juntos, desde este dispositivo." onClick={() => room.dispatch({ type: 'accept' })}>Aceptamos el pacto</Btn>
+          : mine.accepted
           ? <div className="center" style={{ fontWeight: 700, display: 'flex', gap: 10, justifyContent: 'center' }}>Esperando a {state.players[other(me)]!.name} <Dots /></div>
           : <Btn kind="primary" wide data-tip="Cuando los dos acepten, empieza el juego." onClick={() => room.dispatch({ type: 'accept' })}>Acepto el pacto</Btn>}
       </motion.div>
@@ -184,7 +232,8 @@ export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) 
 }
 
 /* =================== JUEGO =================== */
-export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; room: Room; snap: RoomSnapshot; onLeave: () => void }) {
+export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; room: GameRoom; snap: RoomSnapshot; onLeave: () => void }) {
+  const local = room.role === 'local';
   const [rules, setRules] = useState(false);
   const [leave, setLeave] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
@@ -211,14 +260,14 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       </motion.div>
 
       <motion.div className="players full" {...stagger(1)}>
-        {[me, opp].map((p) => <PlayerPanel key={p} state={state} p={p} me={me} online={p === me || snap.partnerOnline} />)}
+        {(local ? [0, 1] as P[] : [me, opp]).map((p) => <PlayerPanel key={p} state={state} p={p} me={me} local={local} online={p === me || snap.partnerOnline} />)}
       </motion.div>
 
       <motion.div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }} {...stagger(2)}>
         <AnimatePresence mode="wait">
           <motion.div key={state.turn + '-' + state.phase} className="status"
             initial={{ opacity: 0, y: 14, rotate: -3 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -14 }}>
-            {state.phase === 'ruleta' ? 'Ronda comodín' : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
+            {state.phase === 'ruleta' ? 'Ronda comodín' : local ? (state.phase === 'card' ? `Carta para ${state.players[state.card!.doer]!.name}` : `Turno de ${turnName}: elegí un mazo`) : state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
           </motion.div>
         </AnimatePresence>
         {state.phase !== 'ruleta' && (() => {
@@ -230,7 +279,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
           );
         })()}
         {modChips.length > 0 && <div className="chips">{modChips.map(([c, t]) => <span key={c} className="chip dark" data-tip={t}>{c}</span>)}</div>}
-        {!snap.partnerOnline && <span className="chip" data-tip="Cuando vuelva a abrir la página, la partida sigue donde quedó.">{state.players[opp]!.name} se desconectó. Esperando…</span>}
+        {!local && !snap.partnerOnline && <span className="chip" data-tip="Cuando vuelva a abrir la página, la partida sigue donde quedó.">{state.players[opp]!.name} se desconectó. Esperando…</span>}
         {snap.status === 'reconnecting' && <span className="chip">Reconectando…</span>}
       </motion.div>
 
@@ -256,7 +305,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       </motion.div>
 
       <motion.div {...stagger(4)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="eyebrow" data-tip="Cartas de poder. Se juegan en tu turno, antes de sacar carta." style={{ alignSelf: 'flex-start' }}>Tus comodines</div>
+        <div className="eyebrow" data-tip="Cartas de poder. Se juegan en tu turno, antes de sacar carta." style={{ alignSelf: 'flex-start' }}>{local ? `Comodines de ${pl.name}` : 'Tus comodines'}</div>
         {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>No tenés comodines. En la próxima Ronda comodín girás la ruleta y ganás uno.</p> : (
           <div className="hand">
             {pl.hand.map((id, i) => (
@@ -269,7 +318,8 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         )}
       </motion.div>
 
-      <CardOverlay state={state} me={me} room={room} />
+      <CardOverlay state={state} me={me} room={room} local={local} />
+      {local && <Handoff state={state} />}
       <AnimatePresence>{state.phase === 'ruleta' && state.ruleta && <Ruleta key={state.ruleta.n} state={state} />}</AnimatePresence>
       <OrdersBar state={state} me={me} room={room} />
 
@@ -291,7 +341,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       <RulesModal open={rules} onClose={() => setRules(false)} />
       <Modal open={leave} onClose={() => setLeave(false)}>
         <h2 className="display">¿Salir de la partida?</h2>
-        <p>{room.role === 'host' ? 'Si salís, la sala se cierra para los dos.' : 'Podés volver a entrar con el mismo código.'}</p>
+        <p>{local ? 'La partida se borra de este dispositivo.' : room.role === 'host' ? 'Si salís, la sala se cierra para los dos.' : 'Podés volver a entrar con el mismo código.'}</p>
         <div className="actions" style={{ marginTop: 16, maxWidth: 'none' }}>
           <Btn onClick={() => setLeave(false)}>Seguir jugando</Btn>
           <Btn kind="primary" onClick={onLeave}>Salir</Btn>
@@ -301,13 +351,44 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
   );
 }
 
-function PlayerPanel({ state, p, me, online }: { state: State; p: P; me: P; online: boolean }) {
+/** Modo local: aviso de tinta para pasarse el dispositivo cuando cambia el turno. */
+function Handoff({ state }: { state: State }) {
+  const [show, setShow] = useState<string | null>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (state.phase !== 'turn') return;
+    setShow(state.players[state.turn]!.name);
+    const t = setTimeout(() => setShow(null), 1900);
+    return () => clearTimeout(t);
+  }, [state.turn, state.round]);
+  const blob = useMemo(() => blobPath(state.round + 40, 50, 50, 44, 0.14, 12), [state.round]);
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div className="handoff" onClick={() => setShow(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+          <motion.div className="handoff-in" initial={{ scale: 0, rotate: -25 }} animate={{ scale: 1, rotate: -3 }} exit={{ scale: 0.4, rotate: 20 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
+            <svg viewBox="0 0 100 100"><path d={blob} fill="var(--ink)" /></svg>
+            <div className="handoff-tx">
+              <div style={{ fontSize: 34, fontFamily: 'DejaVu Sans, system-ui' }}>⇄</div>
+              <div className="eyebrow" style={{ marginTop: 6 }}>Pasale el dispositivo a</div>
+              <div className="display" style={{ fontSize: 44, lineHeight: 1.05 }}>{show}</div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function PlayerPanel({ state, p, me, online, local }: { state: State; p: P; me: P; online: boolean; local?: boolean }) {
   const pl = state.players[p]!;
   const active = state.turn === p && (state.phase === 'turn' || state.phase === 'card');
   return (
     <motion.div className={`pl ${active ? 'active' : ''}`} data-player={p} animate={{ rotate: active ? (p === me ? -1.2 : 1.2) : 0, scale: active ? 1.02 : 1 }}>
-      <span className={`online ${online ? 'on' : ''}`} data-tip={online ? 'Conectado/a.' : 'Desconectado/a. Esperando que vuelva.'} />
-      <div className="nm">{pl.name}{p === me ? ' (vos)' : ''}</div>
+      {!local && <span className={`online ${online ? 'on' : ''}`} data-tip={online ? 'Conectado/a.' : 'Desconectado/a. Esperando que vuelva.'} />}
+      <div className="nm">{pl.name}{p === me && !local ? ' (vos)' : ''}</div>
       <motion.div data-tip={`Puntos de ${pl.name}. Gana quien llegue primero a ${WIN}.`} className="sc" key={pl.score} initial={{ scale: 1.5, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>
         {pl.score}<small>/ {WIN}</small>
       </motion.div>
@@ -322,7 +403,7 @@ function PlayerPanel({ state, p, me, online }: { state: State; p: P; me: P; onli
   );
 }
 
-function CardOverlay({ state, me, room }: { state: State; me: P; room: Room }) {
+function CardOverlay({ state, me, room, local }: { state: State; me: P; room: GameRoom; local: boolean }) {
   const c = state.card;
   const splash = useMemo(() => blobPath(c ? c.idx + 30 : 1, 50, 50, 46, 0.22, 11), [c?.idx]);
   return (
@@ -350,7 +431,7 @@ function CardOverlay({ state, me, room }: { state: State; me: P; room: Room }) {
             </motion.div>
           </div>
           <CardNotes state={state} />
-          <CardActions state={state} me={me} room={room} />
+          <CardActions state={state} me={me} room={room} local={local} />
         </motion.div>
       )}
     </AnimatePresence>
@@ -369,14 +450,14 @@ function CardNotes({ state }: { state: State }) {
   return <div className="note">{notes.map((t) => <div key={t}>{t}</div>)}</div>;
 }
 
-function CardActions({ state, me, room }: { state: State; me: P; room: Room }) {
+function CardActions({ state, me, room, local }: { state: State; me: P; room: GameRoom; local: boolean }) {
   const c = state.card!;
   const doer = state.players[c.doer]!;
   const isDoer = c.doer === me;
   const isTruth = DECK_TEXT[c.level][c.idx].k === 'V';
   const hasEscudo = doer.hand.includes(C.ESCUDO);
   const pts = LEVELS[c.level].pts;
-  const d = (a: Parameters<Room['dispatch']>[0]) => () => room.dispatch(a);
+  const d = (a: Parameters<GameRoom['dispatch']>[0]) => () => room.dispatch(a);
   return (
     <motion.div className="actions" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.7 } }}>
       {isDoer ? (
@@ -385,6 +466,7 @@ function CardActions({ state, me, room }: { state: State; me: P; room: Room }) {
           <Btn small disabled={doer.pases <= 0} data-tip="Salteás la carta sin perder nada. Gastás uno de tus 3 pases." onClick={d({ type: 'resolve', how: 'pase' })}>Pase ({doer.pases})</Btn>
           <Btn small data-tip="No la cumplís y tu pareja se lleva los puntos." onClick={d({ type: 'resolve', how: 'reject' })}>Rechazar (+{pts} al otro)</Btn>
           {hasEscudo && <Btn small className="full" data-tip="Gastás el comodín Escudo y salteás la carta sin penalidad." onClick={d({ type: 'resolve', how: 'escudo' })}>✦ Usar Escudo</Btn>}
+          {local && isTruth && <Btn small className="full" data-tip={`Si ${state.players[c.doer === 0 ? 1 : 0]!.name} cree que no fue sincero/a, se saca otra carta del mismo nivel.`} onClick={d({ type: 'otra' })}>No te creo: otra carta</Btn>}
         </>
       ) : (
         <>
@@ -397,7 +479,7 @@ function CardActions({ state, me, room }: { state: State; me: P; room: Room }) {
   );
 }
 
-function OrdersBar({ state, me, room }: { state: State; me: P; room: Room }) {
+function OrdersBar({ state, me, room }: { state: State; me: P; room: GameRoom }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { if (!state.orders) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [state.orders]);
   const o = state.orders;
@@ -422,7 +504,7 @@ function OrdersBar({ state, me, room }: { state: State; me: P; room: Room }) {
 }
 
 /* =================== FINAL =================== */
-export function Final({ state, me, room, onLeave }: { state: State; me: P; room: Room; onLeave: () => void }) {
+export function Final({ state, me, room, onLeave }: { state: State; me: P; room: GameRoom; onLeave: () => void }) {
   const w = state.winner!;
   const winner = state.players[w]!;
   const iWon = w === me;
@@ -436,7 +518,7 @@ export function Final({ state, me, room, onLeave }: { state: State; me: P; room:
           <path d={blob} fill="var(--ink)" />
         </motion.svg>
         <div style={{ position: 'relative', color: 'var(--paper)', textAlign: 'center' }}>
-          <div className="eyebrow">{iWon ? 'Ganaste' : 'Ganó'}</div>
+          <div className="eyebrow">{iWon && room.role !== 'local' ? 'Ganaste' : 'Ganó'}</div>
           <div className="display" style={{ fontSize: 46, lineHeight: 1 }}>{winner.name}</div>
           <div style={{ fontWeight: 700, marginTop: 6 }}>{state.players[0]!.score} — {state.players[1]!.score}</div>
         </div>
@@ -445,7 +527,7 @@ export function Final({ state, me, room, onLeave }: { state: State; me: P; room:
       {state.phase === 'deseo' ? (
         iWon ? (
           <>
-            <motion.h2 className="display center" style={{ fontSize: 30 }} {...stagger(1)}>Elegí tu Deseo</motion.h2>
+            <motion.h2 className="display center" style={{ fontSize: 30 }} {...stagger(1)}>{room.role === 'local' ? `${winner.name}, elegí tu Deseo` : 'Elegí tu Deseo'}</motion.h2>
             <motion.div className="deseo-grid" {...stagger(2)}>
               {DESEO.map((_, i) => (
                 <motion.button key={i} data-tip="Elegí a ciegas: no sabés qué Deseo te toca." whileHover={{ y: -6, rotate: i % 2 ? 3 : -3 }} whileTap={{ scale: 0.9 }}

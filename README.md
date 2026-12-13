@@ -2,7 +2,10 @@
 
 Un juego de luces y sombras para dos. Solo adultos (+18).
 
-Juego web en tiempo real para dos jugadores conectados desde sus propios dispositivos. Uno crea la sala y comparte el código de 4 letras o el link; el otro entra y juegan en vivo.
+Dos formas de jugar:
+
+- **En línea:** cada uno desde su dispositivo. Uno crea la sala y comparte el código de 4 letras o el link; el otro entra y juegan en vivo.
+- **En este dispositivo:** los dos en el mismo celu o compu, pasándoselo en cada turno. No necesita internet una vez cargada la página.
 
 ## Cómo se juega
 

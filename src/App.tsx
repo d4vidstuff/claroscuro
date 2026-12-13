@@ -1,15 +1,18 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { screenOf } from './game/engine';
+import { LocalRoom } from './net/local';
 import { Room, RoomSnapshot, normalizeCode } from './net/room';
 import { Effects } from './ui/effects';
 import { Deco, InkCurtain, InkDefs } from './ui/ink';
-import { Final, Game, Home, Join, Lobby, Pacto } from './ui/screens';
+import { Final, Game, Home, Join, LocalSetup, Lobby, Pacto } from './ui/screens';
 import { TipLayer } from './ui/tips';
 
 const EMPTY: RoomSnapshot = { state: null, me: null, status: 'idle', error: null, partnerOnline: false };
 
-function useRoomSnap(room: Room | null): RoomSnapshot {
+type AnyRoom = Room | LocalRoom;
+
+function useRoomSnap(room: AnyRoom | null): RoomSnapshot {
   return useSyncExternalStore(
     (cb) => (room ? room.subscribe(cb) : () => {}),
     () => (room ? room.snap : EMPTY),
@@ -17,24 +20,26 @@ function useRoomSnap(room: Room | null): RoomSnapshot {
 }
 
 /** Retoma la sesión de esta pestaña si se recargó la página (una sola vez por carga). */
-let resumed: Room | null | undefined;
-function resume(): Room | null {
+let resumed: AnyRoom | null | undefined;
+function resume(): AnyRoom | null {
   if (resumed !== undefined) return resumed;
   resumed = resumeOnce();
   return resumed;
 }
-function resumeOnce(): Room | null {
+function resumeOnce(): AnyRoom | null {
   try {
     const s = JSON.parse(sessionStorage.getItem('cs-session') || 'null');
     if (!s) return null;
+    if (s.role === 'local') return LocalRoom.resume();
     return s.role === 'host' ? Room.host(s.name, s.code) : Room.guest(s.name, s.code);
   } catch { return null; }
 }
 
 export default function App() {
   const urlCode = normalizeCode(new URLSearchParams(location.search).get('sala') || '');
-  const [room, setRoom] = useState<Room | null>(() => resume());
-  const [nav, setNav] = useState<'home' | 'join'>(urlCode ? 'join' : 'home');
+  const [room, setRoom] = useState<AnyRoom | null>(() => resume());
+  const [nav, setNav] = useState<'home' | 'join' | 'local'>(urlCode ? 'join' : 'home');
+  const hasLocal = !!localStorage.getItem('cs-local');
   const snap = useRoomSnap(room);
 
   const target = room ? (snap.state ? screenOf(snap.state) : 'lobby') : nav;
@@ -69,9 +74,11 @@ export default function App() {
 
   const { state, me } = snap;
   let content: React.ReactNode = null;
-  if (shown === 'home') content = <Home onCreate={(n) => setRoom(Room.host(n))} onJoin={() => setNav('join')} />;
+  if (shown === 'home') content = <Home onCreate={(n) => setRoom(Room.host(n))} onJoin={() => setNav('join')} onLocal={() => setNav('local')}
+    onResumeLocal={hasLocal && !room ? () => setRoom(LocalRoom.resume()) : undefined} />;
+  else if (shown === 'local') content = <LocalSetup onBack={() => setNav('home')} onStart={(a, b) => setRoom(LocalRoom.start(a, b))} />;
   else if (shown === 'join') content = <Join initialCode={urlCode} onBack={() => setNav('home')} onJoin={(n, c) => setRoom(Room.guest(n, c))} />;
-  else if (shown === 'lobby' && room) content = <Lobby room={room} snap={snap} onLeave={leave} />;
+  else if (shown === 'lobby' && room instanceof Room) content = <Lobby room={room} snap={snap} onLeave={leave} />;
   else if (shown === 'pacto' && room && state && me !== null && state.players[1]) content = <Pacto state={state} me={me} room={room} />;
   else if (shown === 'game' && room && state && me !== null && state.players[1]) content = <Game state={state} me={me} room={room} snap={snap} onLeave={leave} />;
   else if (shown === 'final' && room && state && me !== null && state.winner !== null) content = <Final state={state} me={me} room={room} onLeave={leave} />;
@@ -79,7 +86,7 @@ export default function App() {
   return (
     <div className="app">
       <InkDefs />
-      {(shown === 'home' || shown === 'join' || shown === 'lobby') && <Deco />}
+      {(shown === 'home' || shown === 'join' || shown === 'local' || shown === 'lobby') && <Deco />}
       <AnimatePresence mode="popLayout">
         <motion.div key={shown} className="screen" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.01 } }}>
           {content}
