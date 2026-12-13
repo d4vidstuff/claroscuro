@@ -12,6 +12,8 @@ Juego web en tiempo real para dos jugadores conectados desde sus propios disposi
 - Gana quien llegue primero a **21** y elige un **Deseo**.
 - Palabra de seguridad: **«Luz»**. Cualquiera la toca y la carta se cancela, sin perder puntos.
 
+Al pasar el cursor por encima de cualquier elemento aparece una explicación corta (en el celular, manteniendo apretado).
+
 ## Tecnología
 
 - Vite + React + TypeScript

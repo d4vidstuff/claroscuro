@@ -22,23 +22,23 @@ export function Home({ onCreate, onJoin }: { onCreate: (name: string) => void; o
         <Moon />
         <h1 className="display boil">Claroscuro</h1>
         <div className="tag">Un juego de luces y sombras para dos</div>
-        <div className="badge18">SOLO ADULTOS · +18</div>
+        <div className="badge18" data-tip="Algunas cartas son explícitas. Es para jugar en pareja, entre adultos.">SOLO ADULTOS · +18</div>
       </motion.div>
       <motion.div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 8 }} {...stagger(1)}>
         <label className="field">
           <span className="eyebrow">Tu nombre</span>
-          <input className="input" maxLength={16} value={name} placeholder="¿Cómo te llamamos?" onChange={(e) => setName(e.target.value)} />
+          <input className="input" maxLength={16} value={name} placeholder="¿Cómo te llamamos?" data-tip="Así te va a ver tu pareja durante el juego." onChange={(e) => setName(e.target.value)} />
         </label>
         <AdultCheck on={adult} set={setAdult} />
-        <Btn kind="primary" wide disabled={!ok} onClick={() => { save(); onCreate(name.trim()); }}>
+        <Btn kind="primary" wide disabled={!ok} data-tip="Abrís una sala nueva y te damos un código para pasarle a tu pareja." onClick={() => { save(); onCreate(name.trim()); }}>
           <span className="ico">◐</span> Crear sala
         </Btn>
-        <Btn wide disabled={!adult} onClick={() => { if (name.trim()) save(); localStorage.setItem('cs-18', '1'); onJoin(); }}>
+        <Btn wide disabled={!adult} data-tip="Si tu pareja ya creó una sala, entrá con su código de 4 letras." onClick={() => { if (name.trim()) save(); localStorage.setItem('cs-18', '1'); onJoin(); }}>
           Tengo un código
         </Btn>
       </motion.div>
       <motion.div className="center" {...stagger(2)}>
-        <button className="link-btn" onClick={() => setRules(true)}>¿Cómo se juega?</button>
+        <button className="link-btn" data-tip="Las reglas completas en un minuto." onClick={() => setRules(true)}>¿Cómo se juega?</button>
       </motion.div>
       <RulesModal open={rules} onClose={() => setRules(false)} />
     </div>
@@ -47,7 +47,7 @@ export function Home({ onCreate, onJoin }: { onCreate: (name: string) => void; o
 
 function AdultCheck({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return (
-    <div className={`check ${on ? 'on' : ''}`} role="checkbox" aria-checked={on} tabIndex={0}
+    <div className={`check ${on ? 'on' : ''}`} role="checkbox" aria-checked={on} tabIndex={0} data-tip="Hay que confirmarlo para poder jugar." 
       onClick={() => set(!on)} onKeyDown={(e) => e.key === ' ' && set(!on)}>
       <motion.span className="box" animate={{ scale: on ? [1, 1.25, 1] : 1 }}>{on ? '✓' : ''}</motion.span>
       <span>Tengo 18 años o más y juego con mi pareja, de común acuerdo.</span>
@@ -70,7 +70,7 @@ export function Join({ initialCode, onJoin, onBack }: { initialCode: string; onJ
       <motion.div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }} {...stagger(1)}>
         <label className="field">
           <span className="eyebrow">Código de sala</span>
-          <input className="input code" inputMode="text" autoCapitalize="characters" maxLength={4} value={code} placeholder="····"
+          <input className="input code" data-tip="Las 4 letras que le aparecen a tu pareja en su pantalla." inputMode="text" autoCapitalize="characters" maxLength={4} value={code} placeholder="····"
             onChange={(e) => setCode(normalizeCode(e.target.value))} />
         </label>
         <label className="field">
@@ -78,7 +78,7 @@ export function Join({ initialCode, onJoin, onBack }: { initialCode: string; onJ
           <input className="input" maxLength={16} value={name} placeholder="¿Cómo te llamamos?" onChange={(e) => setName(e.target.value)} />
         </label>
         <AdultCheck on={adult} set={setAdult} />
-        <Btn kind="primary" wide disabled={!ok} onClick={() => {
+        <Btn kind="primary" wide disabled={!ok} data-tip="Te conectamos directo con el celular o la compu de tu pareja." onClick={() => {
           localStorage.setItem('cs-name', name.trim()); localStorage.setItem('cs-18', '1'); onJoin(name.trim(), code);
         }}>Entrar</Btn>
       </motion.div>
@@ -100,7 +100,7 @@ export function Lobby({ room, snap, onLeave }: { room: Room; snap: RoomSnapshot;
       <motion.div className="center" {...stagger(0)}>
         <div className="eyebrow">{isHost ? 'Tu sala' : 'Entrando a la sala'}</div>
       </motion.div>
-      <motion.div className="code-tiles" {...stagger(1)}>
+      <motion.div className="code-tiles" data-tip="Este es el código de la sala. Tu pareja lo escribe en «Tengo un código»." {...stagger(1)}>
         {room.code.split('').map((ch, i) => (
           <motion.span key={i} initial={{ y: -60, opacity: 0, rotate: -30 }} animate={{ y: 0, opacity: 1, rotate: i % 2 ? 2.5 : -3 }}
             transition={{ delay: 0.35 + i * 0.09, type: 'spring', stiffness: 400, damping: 14 }}>{ch}</motion.span>
@@ -116,8 +116,8 @@ export function Lobby({ room, snap, onLeave }: { room: Room; snap: RoomSnapshot;
         <>
           <motion.div className="panel center" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} {...stagger(2)}>
             <p>Pasale el código o el link a tu pareja. Cuando entre, empieza el juego.</p>
-            <Btn kind="primary" wide onClick={copy}>{copied ? '¡Link copiado!' : 'Copiar link'}</Btn>
-            {'share' in navigator && <Btn wide onClick={share}>Compartir</Btn>}
+            <Btn kind="primary" wide data-tip="Copia un link que ya trae el código. Tu pareja solo tiene que abrirlo." onClick={copy}>{copied ? '¡Link copiado!' : 'Copiar link'}</Btn>
+            {'share' in navigator && <Btn wide data-tip="Mandá el link por WhatsApp o la app que quieras." onClick={share}>Compartir</Btn>}
           </motion.div>
           <motion.div className="center" style={{ display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'center', fontWeight: 700 }} {...stagger(3)}>
             {snap.status === 'waiting' ? <>Esperando a tu pareja <Dots /></> : <>Abriendo la sala <Dots /></>}
@@ -128,7 +128,7 @@ export function Lobby({ room, snap, onLeave }: { room: Room; snap: RoomSnapshot;
           {snap.status === 'reconnecting' ? 'Buscando la sala' : 'Conectando'} <Dots />
         </motion.div>
       )}
-      <motion.div className="center" {...stagger(4)}><button className="link-btn" onClick={onLeave}>Cancelar</button></motion.div>
+      <motion.div className="center" {...stagger(4)}><button className="link-btn" data-tip="Cierra la sala y volvés al inicio." onClick={onLeave}>Cancelar</button></motion.div>
     </div>
   );
 }
@@ -146,7 +146,7 @@ export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) 
         </motion.div>
         <motion.div className="duo" {...stagger(1)}>
           {[a, b].map((pl, i) => (
-            <motion.button key={i} className="p" style={{ background: 'none', border: 0, cursor: 'pointer' }}
+            <motion.button key={i} className="p" style={{ background: 'none', border: 0, cursor: 'pointer' }} data-tip={`Empieza ${pl.name}.`}
               whileHover={{ scale: 1.08, rotate: i ? 4 : -4 }} whileTap={{ scale: 0.9 }}
               onClick={() => room.dispatch({ type: 'first', p: i as P })}>
               <Avatar name={pl.name} seed={i * 13 + 5} light={i === 1} />
@@ -176,7 +176,7 @@ export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) 
       <motion.div {...stagger(2)}>
         {mine.accepted
           ? <div className="center" style={{ fontWeight: 700, display: 'flex', gap: 10, justifyContent: 'center' }}>Esperando a {state.players[other(me)]!.name} <Dots /></div>
-          : <Btn kind="primary" wide onClick={() => room.dispatch({ type: 'accept' })}>Acepto el pacto</Btn>}
+          : <Btn kind="primary" wide data-tip="Cuando los dos acepten, empieza el juego." onClick={() => room.dispatch({ type: 'accept' })}>Acepto el pacto</Btn>}
       </motion.div>
     </div>
   );
@@ -192,17 +192,20 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
   const pl = state.players[me]!;
   const turnName = state.players[state.turn]!.name;
   const mods = state.mods[state.turn];
-  const modChips = [
-    mods.double && 'Doble ×2', mods.delegate && 'Delegar', mods.mirror && 'Espejo', mods.blackout && 'Apagón +1',
-  ].filter(Boolean) as string[];
+  const modChips = ([
+    mods.double && ['Doble ×2', 'La próxima carta cumplida vale el doble.'],
+    mods.delegate && ['Delegar', 'La próxima carta la cumple la pareja y los puntos son para quien juega el turno.'],
+    mods.mirror && ['Espejo', 'La próxima carta la cumplen los dos y los dos suman.'],
+    mods.blackout && ['Apagón +1', 'La próxima carta se cumple a oscuras y vale 1 punto extra.'],
+  ].filter(Boolean)) as [string, string][];
 
   return (
     <div className="col game-wrap" style={{ gap: 18 }}>
       <motion.div className="topbar full" {...stagger(0)}>
         <span className="display mini-logo">Claroscuro</span>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button className="icon-btn" aria-label="Reglas" onClick={() => setRules(true)}>?</button>
-          <button className="icon-btn" aria-label="Salir" onClick={() => setLeave(true)}>✕</button>
+          <button className="icon-btn" aria-label="Reglas" data-tip="Ver las reglas." onClick={() => setRules(true)}>?</button>
+          <button className="icon-btn" aria-label="Salir" data-tip="Salir de la partida." onClick={() => setLeave(true)}>✕</button>
         </div>
       </motion.div>
 
@@ -217,8 +220,8 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
             {state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
           </motion.div>
         </AnimatePresence>
-        {modChips.length > 0 && <div className="chips">{modChips.map((c) => <span key={c} className="chip dark">{c}</span>)}</div>}
-        {!snap.partnerOnline && <span className="chip">{state.players[opp]!.name} se desconectó. Esperando…</span>}
+        {modChips.length > 0 && <div className="chips">{modChips.map(([c, t]) => <span key={c} className="chip dark" data-tip={t}>{c}</span>)}</div>}
+        {!snap.partnerOnline && <span className="chip" data-tip="Cuando vuelva a abrir la página, la partida sigue donde quedó.">{state.players[opp]!.name} se desconectó. Esperando…</span>}
         {snap.status === 'reconnecting' && <span className="chip">Reconectando…</span>}
       </motion.div>
 
@@ -226,11 +229,15 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
         {(['claro', 'penumbra', 'oscuro'] as Level[]).map((lv, i) => {
           const locked = lv === 'oscuro' && !state.unlocked;
           const can = myTurn && !locked && !state.orders;
+          const L = LEVELS[lv];
+          const desc = lv === 'claro' ? 'Cartas suaves para entrar en clima.' : lv === 'penumbra' ? 'Cartas picantes: besos, prendas y confesiones.' : 'Cartas +18. Al cumplir una, ganás un comodín.';
+          const why = locked ? ` Se abre cuando alguien llegue a ${UNLOCK} puntos.` : !myTurn ? ' Esperá tu turno para sacar.' : state.orders ? ' Primero terminen «A tus órdenes».' : ' Tocá para sacar una carta.';
           return (
-            <motion.button key={lv} className="deck" disabled={!can} aria-label={`Mazo ${LEVELS[lv].name}`}
+            <motion.button key={lv} className="deck" aria-disabled={!can} aria-label={`Mazo ${L.name}`}
+              data-tip={`${L.sym} ${L.name}: ${L.pts} ${L.pts === 1 ? 'punto' : 'puntos'}. ${desc}${why}`}
               whileHover={can ? { y: -8, rotate: i === 1 ? 0 : i ? 3 : -3 } : undefined} whileTap={can ? { scale: 0.92 } : undefined}
               animate={can ? { y: [0, -4, 0] } : { y: 0 }} transition={can ? { duration: 1.6, repeat: Infinity, delay: i * 0.2 } : undefined}
-              onClick={() => room.dispatch({ type: 'draw', level: lv })}>
+              onClick={() => can && room.dispatch({ type: 'draw', level: lv })}>
               <span className="stack" /><span className="stack" />
               <CardBack kind={lv} style={{ boxShadow: 'var(--shadow-sm)', opacity: locked ? 0.3 : 1, filter: locked ? 'blur(1.5px)' : undefined }} />
               {locked && <span className="lock"><div>🔒<br />Se abre<br />a los {UNLOCK}</div></span>}
@@ -240,11 +247,11 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
       </motion.div>
 
       <motion.div {...stagger(4)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="eyebrow">Tus comodines</div>
+        <div className="eyebrow" data-tip="Cartas de poder. Se juegan en tu turno, antes de sacar carta." style={{ alignSelf: 'flex-start' }}>Tus comodines</div>
         {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Todavía no tenés. Cumplí una carta Oscura para ganar uno.</p> : (
           <div className="hand">
             {pl.hand.map((id, i) => (
-              <motion.button key={id + '-' + i} className="mini" onClick={() => setPick(id)}
+              <motion.button key={id + '-' + i} className="mini" data-tip={COMODIN[id].t} onClick={() => setPick(id)}
                 initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: i % 2 ? 2 : -2 }} whileTap={{ scale: 0.9 }}>
                 <span className="s">✦</span>{COMODIN[id].n}
               </motion.button>
@@ -264,7 +271,7 @@ export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; 
               ? <p className="center muted">El Escudo se usa cuando ya tenés una carta delante.</p>
               : !myTurn ? <p className="center muted">Los comodines se juegan en tu turno, antes de sacar carta.</p> : null}
             <div className="actions">
-              <Btn onClick={() => setPick(null)}>Guardar</Btn>
+              <Btn data-tip="Te lo quedás para más adelante." onClick={() => setPick(null)}>Guardar</Btn>
               <Btn kind="primary" disabled={!myTurn || pick === C.ESCUDO || !!state.orders}
                 onClick={() => { room.dispatch({ type: 'comodin', id: pick }); setPick(null); }}>Jugar</Btn>
             </div>
@@ -289,15 +296,18 @@ function PlayerPanel({ state, p, me, online }: { state: State; p: P; me: P; onli
   const active = state.turn === p && (state.phase === 'turn' || state.phase === 'card');
   return (
     <motion.div className={`pl ${active ? 'active' : ''}`} data-player={p} animate={{ rotate: active ? (p === me ? -1.2 : 1.2) : 0, scale: active ? 1.02 : 1 }}>
-      <span className={`online ${online ? 'on' : ''}`} title={online ? 'Conectado' : 'Desconectado'} />
+      <span className={`online ${online ? 'on' : ''}`} data-tip={online ? 'Conectado/a.' : 'Desconectado/a. Esperando que vuelva.'} />
       <div className="nm">{pl.name}{p === me ? ' (vos)' : ''}</div>
-      <motion.div className="sc" key={pl.score} initial={{ scale: 1.5, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>
+      <motion.div data-tip={`Puntos de ${pl.name}. Gana quien llegue primero a ${WIN}.`} className="sc" key={pl.score} initial={{ scale: 1.5, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>
         {pl.score}<small>/ {WIN}</small>
       </motion.div>
-      <div className="track">
+      <div className="track" data-tip={`Camino a ${WIN}. La marca gruesa es el ${UNLOCK}: ahí se abre el mazo Oscuro.`}>
         {Array.from({ length: WIN }, (_, i) => <i key={i} className={`${i < pl.score ? 'f' : ''} ${i === UNLOCK - 1 ? 'u' : ''}`} />)}
       </div>
-      <div className="meta"><span>{'✕'.repeat(pl.pases)}{pl.pases === 0 ? 'Sin pases' : ''}</span><span>✦ {pl.hand.length}</span></div>
+      <div className="meta">
+        <span data-tip={`Pases: ${pl.pases}. Sirven para saltear una carta sin penalidad.`}>{'✕'.repeat(pl.pases)}{pl.pases === 0 ? 'Sin pases' : ''}</span>
+        <span data-tip={`Comodines en la mano: ${pl.hand.length}.`}>✦ {pl.hand.length}</span>
+      </div>
     </motion.div>
   );
 }
@@ -361,18 +371,18 @@ function CardActions({ state, me, room }: { state: State; me: P; room: Room }) {
     <motion.div className="actions" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.7 } }}>
       {isDoer ? (
         <>
-          <Btn kind="primary" className="full" onClick={d({ type: 'resolve', how: 'done' })}>¡Cumplido!</Btn>
-          <Btn small disabled={doer.pases <= 0} onClick={d({ type: 'resolve', how: 'pase' })}>Pase ({doer.pases})</Btn>
-          <Btn small onClick={d({ type: 'resolve', how: 'reject' })}>Rechazar (+{pts} al otro)</Btn>
-          {hasEscudo && <Btn small className="full" onClick={d({ type: 'resolve', how: 'escudo' })}>✦ Usar Escudo</Btn>}
+          <Btn kind="primary" className="full" data-tip="Tocalo cuando hayas cumplido la carta: sumás los puntos." onClick={d({ type: 'resolve', how: 'done' })}>¡Cumplido!</Btn>
+          <Btn small disabled={doer.pases <= 0} data-tip="Salteás la carta sin perder nada. Gastás uno de tus 3 pases." onClick={d({ type: 'resolve', how: 'pase' })}>Pase ({doer.pases})</Btn>
+          <Btn small data-tip="No la cumplís y tu pareja se lleva los puntos." onClick={d({ type: 'resolve', how: 'reject' })}>Rechazar (+{pts} al otro)</Btn>
+          {hasEscudo && <Btn small className="full" data-tip="Gastás el comodín Escudo y salteás la carta sin penalidad." onClick={d({ type: 'resolve', how: 'escudo' })}>✦ Usar Escudo</Btn>}
         </>
       ) : (
         <>
           <div className="note full" style={{ fontWeight: 700 }}>Le toca a {doer.name}. <Dots /></div>
-          {isTruth && <Btn small className="full" onClick={d({ type: 'otra' })}>No te creo: otra carta</Btn>}
+          {isTruth && <Btn small className="full" data-tip="Si creés que no fue sincero/a, le toca sacar otra carta del mismo nivel." onClick={d({ type: 'otra' })}>No te creo: otra carta</Btn>}
         </>
       )}
-      <Btn small className="full" onClick={d({ type: 'luz' })} style={{ borderStyle: 'dashed' }}>☼ Luz (cancelar carta)</Btn>
+      <Btn small className="full" data-tip="Palabra de seguridad. Cancela la carta para los dos, sin perder puntos y sin preguntas." onClick={d({ type: 'luz' })} style={{ borderStyle: 'dashed' }}>☼ Luz (cancelar carta)</Btn>
     </motion.div>
   );
 }
@@ -394,7 +404,7 @@ function OrdersBar({ state, me, room }: { state: State; me: P; room: Room }) {
             </div>
           </div>
           <span className="t">{left > 0 ? `${mm}:${String(ss).padStart(2, '0')}` : '¡Tiempo!'}</span>
-          {o.by === me && <Btn small onClick={() => room.dispatch({ type: 'endOrders' })}>Listo</Btn>}
+          {o.by === me && <Btn small data-tip="Termina «A tus órdenes» y seguís con tu turno." onClick={() => room.dispatch({ type: 'endOrders' })}>Listo</Btn>}
         </motion.div>
       )}
     </AnimatePresence>
@@ -428,7 +438,7 @@ export function Final({ state, me, room, onLeave }: { state: State; me: P; room:
             <motion.h2 className="display center" style={{ fontSize: 30 }} {...stagger(1)}>Elegí tu Deseo</motion.h2>
             <motion.div className="deseo-grid" {...stagger(2)}>
               {DESEO.map((_, i) => (
-                <motion.button key={i} whileHover={{ y: -6, rotate: i % 2 ? 3 : -3 }} whileTap={{ scale: 0.9 }}
+                <motion.button key={i} data-tip="Elegí a ciegas: no sabés qué Deseo te toca." whileHover={{ y: -6, rotate: i % 2 ? 3 : -3 }} whileTap={{ scale: 0.9 }}
                   initial={{ scale: 0, rotate: 40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.4 + i * 0.05 }}
                   onClick={() => setChosen(i)}>
                   <CardBack kind="deseo" style={{ boxShadow: 'var(--shadow-sm)' }} />
@@ -437,7 +447,7 @@ export function Final({ state, me, room, onLeave }: { state: State; me: P; room:
             </motion.div>
             <motion.p className="center muted" {...stagger(3)}>Tocá una carta a ciegas, o espiá la lista:</motion.p>
             <motion.div className="hand" style={{ justifyContent: 'flex-start' }} {...stagger(4)}>
-              {DESEO.map((d, i) => <button key={i} className="mini" style={{ flexBasis: 120 }} onClick={() => room.dispatch({ type: 'deseo', idx: i })}><span className="s">♥</span>{d.n}</button>)}
+              {DESEO.map((d, i) => <button key={i} className="mini" style={{ flexBasis: 120 }} data-tip={d.t} onClick={() => room.dispatch({ type: 'deseo', idx: i })}><span className="s">♥</span>{d.n}</button>)}
             </motion.div>
             <Modal open={chosen !== null} onClose={() => setChosen(null)}>
               <p className="center" style={{ fontWeight: 700 }}>¿Te quedás con esta carta a ciegas?</p>
@@ -460,8 +470,8 @@ export function Final({ state, me, room, onLeave }: { state: State; me: P; room:
           </motion.div>
           <motion.p className="center" style={{ fontWeight: 600 }} {...stagger(3)}>Se cumple esta noche o, como mucho, en 7 días.</motion.p>
           <motion.div className="actions" {...stagger(4)}>
-            <Btn onClick={onLeave}>Salir</Btn>
-            <Btn kind="primary" onClick={() => room.dispatch({ type: 'rematch' })}>Revancha</Btn>
+            <Btn data-tip="Cierra la sala y volvés al inicio." onClick={onLeave}>Salir</Btn>
+            <Btn kind="primary" data-tip="Otra partida con los puntajes en cero." onClick={() => room.dispatch({ type: 'rematch' })}>Revancha</Btn>
           </motion.div>
         </>
       )}

@@ -5,6 +5,7 @@ import { Room, RoomSnapshot, normalizeCode } from './net/room';
 import { Effects } from './ui/effects';
 import { Deco, InkCurtain, InkDefs } from './ui/ink';
 import { Final, Game, Home, Join, Lobby, Pacto } from './ui/screens';
+import { TipLayer } from './ui/tips';
 
 const EMPTY: RoomSnapshot = { state: null, me: null, status: 'idle', error: null, partnerOnline: false };
 
@@ -86,6 +87,7 @@ export default function App() {
       </AnimatePresence>
       <Effects state={state} me={me} />
       <InkCurtain state={curtain} />
+      <TipLayer />
     </div>
   );
 }

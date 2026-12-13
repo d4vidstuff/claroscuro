@@ -275,3 +275,21 @@ p { margin: 0; line-height: 1.5; }
   .decks { gap: 22px; padding: 0 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .boil { filter: none; } }
+
+/* ---------- Globos de explicación ---------- */
+.tip-layer { position: fixed; inset: 0; pointer-events: none; z-index: 120; }
+.tip {
+  position: absolute; width: max-content; max-width: min(260px, calc(100vw - 20px)); translate: -50% -100%;
+  background: var(--ink); color: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px;
+  padding: 9px 13px; font-size: 13px; font-weight: 600; line-height: 1.4; text-align: center;
+  box-shadow: 4px 4px 0 #8d8678; transform-origin: 50% 100%;
+}
+.tip.below { translate: -50% 0; transform-origin: 50% 0; }
+.tip::after {
+  content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -9px; width: 14px; height: 14px;
+  background: var(--ink); translate: -50% 0; rotate: 45deg; border-radius: 0 0 4px 0;
+}
+.tip.below::after { bottom: auto; top: -9px; border-radius: 4px 0 0 0; }
+[data-tip] { cursor: help; -webkit-touch-callout: none; user-select: none; }
+button[data-tip], .deck[data-tip], [role=checkbox][data-tip] { cursor: pointer; }
+.deck[aria-disabled=true] { cursor: help; }
