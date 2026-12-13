@@ -1,0 +1,44 @@
+# Claroscuro
+
+Un juego de luces y sombras para dos. Solo adultos (+18).
+
+Juego web en tiempo real para dos jugadores conectados desde sus propios dispositivos. Uno crea la sala y comparte el código de 4 letras o el link; el otro entra y juegan en vivo.
+
+## Cómo se juega
+
+- Tres mazos: **○ Claro** (suave, 1 punto), **◐ Penumbra** (picante, 2) y **● Oscuro** (+18, 3).
+- En tu turno elegís un mazo y cumplís la carta. Si no querés, usás un **Pase** (3 por jugador) o la rechazás y tu pareja suma los puntos.
+- El mazo Oscuro se abre cuando alguien llega a **8 puntos**. Cada carta Oscura cumplida da un **Comodín**.
+- Gana quien llegue primero a **21** y elige un **Deseo**.
+- Palabra de seguridad: **«Luz»**. Cualquiera la toca y la carta se cancela, sin perder puntos.
+
+## Tecnología
+
+- Vite + React + TypeScript
+- [PeerJS](https://peerjs.com) (WebRTC): conexión directa entre los dos navegadores, sin base de datos. El anfitrión guarda el estado oficial de la partida y lo reparte; si alguien recarga la página, se reconecta solo.
+- framer-motion para las transiciones de tinta y las animaciones.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev
+```
+
+Para probar sin internet, levantá un servidor de señalización local y apuntá la app a él con un `.env.local`:
+
+```bash
+npx peerjs --port 9000 --host 127.0.0.1 --path /
+```
+
+```
+VITE_PEER_HOST=127.0.0.1
+VITE_PEER_PORT=9000
+VITE_PEER_SECURE=false
+```
+
+Ver `.env.example` para usar un servidor PeerJS o TURN propio.
+
+## Deploy
+
+Es un sitio estático: `npm run build` genera `dist/`. Funciona tal cual en Vercel, Netlify o GitHub Pages.

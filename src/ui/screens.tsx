@@ -1,0 +1,470 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { COMODIN, DESEO } from '../game/cards';
+import { C, DECK_TEXT, LEVELS, Level, P, State, UNLOCK, WIN } from '../game/engine';
+import { Room, RoomSnapshot, normalizeCode } from '../net/room';
+import { CardBack, LevelCardView, NamedCardView } from './cards';
+import { Btn, Modal, RulesModal, stagger } from './common';
+import { Avatar, Dots, Moon, blobPath } from './ink';
+
+const other = (p: P): P => (p === 0 ? 1 : 0);
+
+/* =================== INICIO =================== */
+export function Home({ onCreate, onJoin }: { onCreate: (name: string) => void; onJoin: () => void }) {
+  const [name, setName] = useState(localStorage.getItem('cs-name') || '');
+  const [adult, setAdult] = useState(localStorage.getItem('cs-18') === '1');
+  const [rules, setRules] = useState(false);
+  const ok = name.trim().length > 0 && adult;
+  const save = () => { localStorage.setItem('cs-name', name.trim()); localStorage.setItem('cs-18', '1'); };
+  return (
+    <div className="col center-v">
+      <motion.div className="logo" {...stagger(0)}>
+        <Moon />
+        <h1 className="display boil">Claroscuro</h1>
+        <div className="tag">Un juego de luces y sombras para dos</div>
+        <div className="badge18">SOLO ADULTOS · +18</div>
+      </motion.div>
+      <motion.div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 8 }} {...stagger(1)}>
+        <label className="field">
+          <span className="eyebrow">Tu nombre</span>
+          <input className="input" maxLength={16} value={name} placeholder="¿Cómo te llamamos?" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <AdultCheck on={adult} set={setAdult} />
+        <Btn kind="primary" wide disabled={!ok} onClick={() => { save(); onCreate(name.trim()); }}>
+          <span className="ico">◐</span> Crear sala
+        </Btn>
+        <Btn wide disabled={!adult} onClick={() => { if (name.trim()) save(); localStorage.setItem('cs-18', '1'); onJoin(); }}>
+          Tengo un código
+        </Btn>
+      </motion.div>
+      <motion.div className="center" {...stagger(2)}>
+        <button className="link-btn" onClick={() => setRules(true)}>¿Cómo se juega?</button>
+      </motion.div>
+      <RulesModal open={rules} onClose={() => setRules(false)} />
+    </div>
+  );
+}
+
+function AdultCheck({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  return (
+    <div className={`check ${on ? 'on' : ''}`} role="checkbox" aria-checked={on} tabIndex={0}
+      onClick={() => set(!on)} onKeyDown={(e) => e.key === ' ' && set(!on)}>
+      <motion.span className="box" animate={{ scale: on ? [1, 1.25, 1] : 1 }}>{on ? '✓' : ''}</motion.span>
+      <span>Tengo 18 años o más y juego con mi pareja, de común acuerdo.</span>
+    </div>
+  );
+}
+
+/* =================== UNIRSE =================== */
+export function Join({ initialCode, onJoin, onBack }: { initialCode: string; onJoin: (name: string, code: string) => void; onBack: () => void }) {
+  const [name, setName] = useState(localStorage.getItem('cs-name') || '');
+  const [code, setCode] = useState(initialCode);
+  const [adult, setAdult] = useState(localStorage.getItem('cs-18') === '1');
+  const ok = name.trim() && code.length === 4 && adult;
+  return (
+    <div className="col center-v">
+      <motion.div className="center" {...stagger(0)}>
+        <div className="eyebrow">Entrar a una sala</div>
+        <h2 className="display boil" style={{ fontSize: 46, marginTop: 6 }}>Te esperan</h2>
+      </motion.div>
+      <motion.div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }} {...stagger(1)}>
+        <label className="field">
+          <span className="eyebrow">Código de sala</span>
+          <input className="input code" inputMode="text" autoCapitalize="characters" maxLength={4} value={code} placeholder="····"
+            onChange={(e) => setCode(normalizeCode(e.target.value))} />
+        </label>
+        <label className="field">
+          <span className="eyebrow">Tu nombre</span>
+          <input className="input" maxLength={16} value={name} placeholder="¿Cómo te llamamos?" onChange={(e) => setName(e.target.value)} />
+        </label>
+        <AdultCheck on={adult} set={setAdult} />
+        <Btn kind="primary" wide disabled={!ok} onClick={() => {
+          localStorage.setItem('cs-name', name.trim()); localStorage.setItem('cs-18', '1'); onJoin(name.trim(), code);
+        }}>Entrar</Btn>
+      </motion.div>
+      <motion.div className="center" {...stagger(2)}><button className="link-btn" onClick={onBack}>Volver</button></motion.div>
+    </div>
+  );
+}
+
+/* =================== SALA DE ESPERA =================== */
+export function Lobby({ room, snap, onLeave }: { room: Room; snap: RoomSnapshot; onLeave: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const isHost = room.role === 'host';
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(room.link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* sin permiso */ }
+  };
+  const share = () => navigator.share?.({ title: 'Claroscuro', text: `Vení a jugar Claroscuro conmigo. Código: ${room.code}`, url: room.link }).catch(() => {});
+  return (
+    <div className="col center-v">
+      <motion.div className="center" {...stagger(0)}>
+        <div className="eyebrow">{isHost ? 'Tu sala' : 'Entrando a la sala'}</div>
+      </motion.div>
+      <motion.div className="code-tiles" {...stagger(1)}>
+        {room.code.split('').map((ch, i) => (
+          <motion.span key={i} initial={{ y: -60, opacity: 0, rotate: -30 }} animate={{ y: 0, opacity: 1, rotate: i % 2 ? 2.5 : -3 }}
+            transition={{ delay: 0.35 + i * 0.09, type: 'spring', stiffness: 400, damping: 14 }}>{ch}</motion.span>
+        ))}
+      </motion.div>
+
+      {snap.status === 'error' ? (
+        <motion.div className="col" style={{ gap: 12 }} {...stagger(2)}>
+          <div className="err">{snap.error}</div>
+          <Btn wide onClick={onLeave}>Volver al inicio</Btn>
+        </motion.div>
+      ) : isHost ? (
+        <>
+          <motion.div className="panel center" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} {...stagger(2)}>
+            <p>Pasale el código o el link a tu pareja. Cuando entre, empieza el juego.</p>
+            <Btn kind="primary" wide onClick={copy}>{copied ? '¡Link copiado!' : 'Copiar link'}</Btn>
+            {'share' in navigator && <Btn wide onClick={share}>Compartir</Btn>}
+          </motion.div>
+          <motion.div className="center" style={{ display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'center', fontWeight: 700 }} {...stagger(3)}>
+            {snap.status === 'waiting' ? <>Esperando a tu pareja <Dots /></> : <>Abriendo la sala <Dots /></>}
+          </motion.div>
+        </>
+      ) : (
+        <motion.div className="center" style={{ display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'center', fontWeight: 700 }} {...stagger(2)}>
+          {snap.status === 'reconnecting' ? 'Buscando la sala' : 'Conectando'} <Dots />
+        </motion.div>
+      )}
+      <motion.div className="center" {...stagger(4)}><button className="link-btn" onClick={onLeave}>Cancelar</button></motion.div>
+    </div>
+  );
+}
+
+/* =================== PACTO =================== */
+export function Pacto({ state, me, room }: { state: State; me: P; room: Room }) {
+  const [a, b] = state.players as [State['players'][0], NonNullable<State['players'][1]>];
+  const mine = state.players[me]!;
+  if (state.phase === 'quien') {
+    return (
+      <div className="col center-v">
+        <motion.div className="center" {...stagger(0)}>
+          <div className="eyebrow">Para empezar</div>
+          <h2 className="display boil" style={{ fontSize: 44, marginTop: 6, lineHeight: 1 }}>¿Quién dio el último beso?</h2>
+        </motion.div>
+        <motion.div className="duo" {...stagger(1)}>
+          {[a, b].map((pl, i) => (
+            <motion.button key={i} className="p" style={{ background: 'none', border: 0, cursor: 'pointer' }}
+              whileHover={{ scale: 1.08, rotate: i ? 4 : -4 }} whileTap={{ scale: 0.9 }}
+              onClick={() => room.dispatch({ type: 'first', p: i as P })}>
+              <Avatar name={pl.name} seed={i * 13 + 5} light={i === 1} />
+              <span>{pl.name}</span>
+            </motion.button>
+          ))}
+        </motion.div>
+        <motion.p className="center muted" {...stagger(2)}>Esa persona empieza. Cualquiera de los dos puede tocar.</motion.p>
+      </div>
+    );
+  }
+  return (
+    <div className="col center-v">
+      <motion.div className="duo" {...stagger(0)}>
+        <div className="p"><Avatar name={a.name} seed={5} /><span>{a.name}</span><span className={`tick ${a.accepted ? 'ok' : ''}`}>{a.accepted ? 'Acepta' : '…'}</span></div>
+        <span className="amp">&amp;</span>
+        <div className="p"><Avatar name={b.name} seed={18} light /><span>{b.name}</span><span className={`tick ${b.accepted ? 'ok' : ''}`}>{b.accepted ? 'Acepta' : '…'}</span></div>
+      </motion.div>
+      <motion.div className="panel" {...stagger(1)}>
+        <h2 className="display" style={{ fontSize: 34, marginBottom: 12 }}>El pacto</h2>
+        <div className="rules-list">
+          <p><b>1. Hablen de los límites.</b> Lo que no entra en el juego, se dice ahora en voz alta.</p>
+          <p><b>2. La palabra de seguridad es «Luz».</b> Hay un botón en cada carta: cualquiera lo toca y la carta se cancela, sin perder puntos.</p>
+          <p><b>3. Nadie hace nada que no quiera.</b> El juego es para disfrutarlo juntos.</p>
+        </div>
+      </motion.div>
+      <motion.div {...stagger(2)}>
+        {mine.accepted
+          ? <div className="center" style={{ fontWeight: 700, display: 'flex', gap: 10, justifyContent: 'center' }}>Esperando a {state.players[other(me)]!.name} <Dots /></div>
+          : <Btn kind="primary" wide onClick={() => room.dispatch({ type: 'accept' })}>Acepto el pacto</Btn>}
+      </motion.div>
+    </div>
+  );
+}
+
+/* =================== JUEGO =================== */
+export function Game({ state, me, room, snap, onLeave }: { state: State; me: P; room: Room; snap: RoomSnapshot; onLeave: () => void }) {
+  const [rules, setRules] = useState(false);
+  const [leave, setLeave] = useState(false);
+  const [pick, setPick] = useState<number | null>(null);
+  const opp = other(me);
+  const myTurn = state.turn === me && state.phase === 'turn';
+  const pl = state.players[me]!;
+  const turnName = state.players[state.turn]!.name;
+  const mods = state.mods[state.turn];
+  const modChips = [
+    mods.double && 'Doble ×2', mods.delegate && 'Delegar', mods.mirror && 'Espejo', mods.blackout && 'Apagón +1',
+  ].filter(Boolean) as string[];
+
+  return (
+    <div className="col game-wrap" style={{ gap: 18 }}>
+      <motion.div className="topbar full" {...stagger(0)}>
+        <span className="display mini-logo">Claroscuro</span>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="icon-btn" aria-label="Reglas" onClick={() => setRules(true)}>?</button>
+          <button className="icon-btn" aria-label="Salir" onClick={() => setLeave(true)}>✕</button>
+        </div>
+      </motion.div>
+
+      <motion.div className="players full" {...stagger(1)}>
+        {[me, opp].map((p) => <PlayerPanel key={p} state={state} p={p} me={me} online={p === me || snap.partnerOnline} />)}
+      </motion.div>
+
+      <motion.div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }} {...stagger(2)}>
+        <AnimatePresence mode="wait">
+          <motion.div key={state.turn + '-' + state.phase} className="status"
+            initial={{ opacity: 0, y: 14, rotate: -3 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -14 }}>
+            {state.turn === me ? (state.phase === 'card' ? 'Tu carta' : 'Tu turno: elegí un mazo') : `Turno de ${turnName}`}
+          </motion.div>
+        </AnimatePresence>
+        {modChips.length > 0 && <div className="chips">{modChips.map((c) => <span key={c} className="chip dark">{c}</span>)}</div>}
+        {!snap.partnerOnline && <span className="chip">{state.players[opp]!.name} se desconectó. Esperando…</span>}
+        {snap.status === 'reconnecting' && <span className="chip">Reconectando…</span>}
+      </motion.div>
+
+      <motion.div className="decks" {...stagger(3)}>
+        {(['claro', 'penumbra', 'oscuro'] as Level[]).map((lv, i) => {
+          const locked = lv === 'oscuro' && !state.unlocked;
+          const can = myTurn && !locked && !state.orders;
+          return (
+            <motion.button key={lv} className="deck" disabled={!can} aria-label={`Mazo ${LEVELS[lv].name}`}
+              whileHover={can ? { y: -8, rotate: i === 1 ? 0 : i ? 3 : -3 } : undefined} whileTap={can ? { scale: 0.92 } : undefined}
+              animate={can ? { y: [0, -4, 0] } : { y: 0 }} transition={can ? { duration: 1.6, repeat: Infinity, delay: i * 0.2 } : undefined}
+              onClick={() => room.dispatch({ type: 'draw', level: lv })}>
+              <span className="stack" /><span className="stack" />
+              <CardBack kind={lv} style={{ boxShadow: 'var(--shadow-sm)', opacity: locked ? 0.3 : 1, filter: locked ? 'blur(1.5px)' : undefined }} />
+              {locked && <span className="lock"><div>🔒<br />Se abre<br />a los {UNLOCK}</div></span>}
+            </motion.button>
+          );
+        })}
+      </motion.div>
+
+      <motion.div {...stagger(4)} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="eyebrow">Tus comodines</div>
+        {pl.hand.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Todavía no tenés. Cumplí una carta Oscura para ganar uno.</p> : (
+          <div className="hand">
+            {pl.hand.map((id, i) => (
+              <motion.button key={id + '-' + i} className="mini" onClick={() => setPick(id)}
+                initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: i % 2 ? 2 : -2 }} whileTap={{ scale: 0.9 }}>
+                <span className="s">✦</span>{COMODIN[id].n}
+              </motion.button>
+            ))}
+          </div>
+        )}
+      </motion.div>
+
+      <CardOverlay state={state} me={me} room={room} />
+      <OrdersBar state={state} me={me} room={room} />
+
+      <Modal open={pick !== null} onClose={() => setPick(null)}>
+        {pick !== null && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+            <div style={{ width: 220, fontSize: 15 }}><NamedCardView kind="comodin" idx={pick} /></div>
+            {pick === C.ESCUDO
+              ? <p className="center muted">El Escudo se usa cuando ya tenés una carta delante.</p>
+              : !myTurn ? <p className="center muted">Los comodines se juegan en tu turno, antes de sacar carta.</p> : null}
+            <div className="actions">
+              <Btn onClick={() => setPick(null)}>Guardar</Btn>
+              <Btn kind="primary" disabled={!myTurn || pick === C.ESCUDO || !!state.orders}
+                onClick={() => { room.dispatch({ type: 'comodin', id: pick }); setPick(null); }}>Jugar</Btn>
+            </div>
+          </div>
+        )}
+      </Modal>
+      <RulesModal open={rules} onClose={() => setRules(false)} />
+      <Modal open={leave} onClose={() => setLeave(false)}>
+        <h2 className="display">¿Salir de la partida?</h2>
+        <p>{room.role === 'host' ? 'Si salís, la sala se cierra para los dos.' : 'Podés volver a entrar con el mismo código.'}</p>
+        <div className="actions" style={{ marginTop: 16, maxWidth: 'none' }}>
+          <Btn onClick={() => setLeave(false)}>Seguir jugando</Btn>
+          <Btn kind="primary" onClick={onLeave}>Salir</Btn>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+function PlayerPanel({ state, p, me, online }: { state: State; p: P; me: P; online: boolean }) {
+  const pl = state.players[p]!;
+  const active = state.turn === p && (state.phase === 'turn' || state.phase === 'card');
+  return (
+    <motion.div className={`pl ${active ? 'active' : ''}`} data-player={p} animate={{ rotate: active ? (p === me ? -1.2 : 1.2) : 0, scale: active ? 1.02 : 1 }}>
+      <span className={`online ${online ? 'on' : ''}`} title={online ? 'Conectado' : 'Desconectado'} />
+      <div className="nm">{pl.name}{p === me ? ' (vos)' : ''}</div>
+      <motion.div className="sc" key={pl.score} initial={{ scale: 1.5, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>
+        {pl.score}<small>/ {WIN}</small>
+      </motion.div>
+      <div className="track">
+        {Array.from({ length: WIN }, (_, i) => <i key={i} className={`${i < pl.score ? 'f' : ''} ${i === UNLOCK - 1 ? 'u' : ''}`} />)}
+      </div>
+      <div className="meta"><span>{'✕'.repeat(pl.pases)}{pl.pases === 0 ? 'Sin pases' : ''}</span><span>✦ {pl.hand.length}</span></div>
+    </motion.div>
+  );
+}
+
+function CardOverlay({ state, me, room }: { state: State; me: P; room: Room }) {
+  const c = state.card;
+  const splash = useMemo(() => blobPath(c ? c.idx + 30 : 1, 50, 50, 46, 0.22, 11), [c?.idx]);
+  return (
+    <AnimatePresence>
+      {state.phase === 'card' && c && (
+        <motion.div className={`overlay ${c.mods.blackout ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
+          <div className="who">Carta de {state.players[c.owner]!.name}</div>
+          <div style={{ position: 'relative' }}>
+            <motion.svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: '-18%', width: '136%', height: '136%', overflow: 'visible', zIndex: 0 }}
+              initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ delay: 0.1, duration: 0.4 }}>
+              <path d={splash} fill={c.mods.blackout ? 'var(--paper)' : 'var(--ink)'} opacity={c.mods.blackout ? 0.08 : 1} />
+            </motion.svg>
+            <motion.div key={c.level + c.idx} style={{ perspective: 1200, position: 'relative', zIndex: 1 }}
+              initial={{ y: 260, rotate: -14, scale: 0.6 }} animate={{ y: 0, rotate: c.idx % 2 ? 1.5 : -1.5, scale: 1 }}
+              exit={{ y: -320, rotate: 18, opacity: 0, transition: { duration: 0.35 } }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
+              <motion.div style={{ transformStyle: 'preserve-3d', position: 'relative' }}
+                initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: 0.25, duration: 0.6, ease: [0.5, 0, 0.2, 1] }}>
+                <div style={{ backfaceVisibility: 'hidden' }}>
+                  <LevelCardView level={c.level} idx={c.idx} className="big-card" extra={c.mods.blackout ? 1 : 0} />
+                </div>
+                <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                  <CardBack kind={c.level} style={{ borderRadius: 18 }} />
+                </div>
+              </motion.div>
+            </motion.div>
+          </div>
+          <CardNotes state={state} />
+          <CardActions state={state} me={me} room={room} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function CardNotes({ state }: { state: State }) {
+  const c = state.card!;
+  const n = (p: P) => state.players[p]!.name;
+  const notes: string[] = [];
+  if (c.mods.delegate) notes.push(`Delegada: la cumple ${n(c.doer)} y los puntos son para ${n(c.owner)}.`);
+  if (c.mods.mirror) notes.push('Espejo: la cumplen los dos y los dos suman.');
+  if (c.mods.double) notes.push('Doble: vale el doble.');
+  if (c.mods.blackout) notes.push('Apagón: apaguen la luz. Vale 1 punto extra.');
+  if (!notes.length) return null;
+  return <div className="note">{notes.map((t) => <div key={t}>{t}</div>)}</div>;
+}
+
+function CardActions({ state, me, room }: { state: State; me: P; room: Room }) {
+  const c = state.card!;
+  const doer = state.players[c.doer]!;
+  const isDoer = c.doer === me;
+  const isTruth = DECK_TEXT[c.level][c.idx].k === 'V';
+  const hasEscudo = doer.hand.includes(C.ESCUDO);
+  const pts = LEVELS[c.level].pts;
+  const d = (a: Parameters<Room['dispatch']>[0]) => () => room.dispatch(a);
+  return (
+    <motion.div className="actions" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.7 } }}>
+      {isDoer ? (
+        <>
+          <Btn kind="primary" className="full" onClick={d({ type: 'resolve', how: 'done' })}>¡Cumplido!</Btn>
+          <Btn small disabled={doer.pases <= 0} onClick={d({ type: 'resolve', how: 'pase' })}>Pase ({doer.pases})</Btn>
+          <Btn small onClick={d({ type: 'resolve', how: 'reject' })}>Rechazar (+{pts} al otro)</Btn>
+          {hasEscudo && <Btn small className="full" onClick={d({ type: 'resolve', how: 'escudo' })}>✦ Usar Escudo</Btn>}
+        </>
+      ) : (
+        <>
+          <div className="note full" style={{ fontWeight: 700 }}>Le toca a {doer.name}. <Dots /></div>
+          {isTruth && <Btn small className="full" onClick={d({ type: 'otra' })}>No te creo: otra carta</Btn>}
+        </>
+      )}
+      <Btn small className="full" onClick={d({ type: 'luz' })} style={{ borderStyle: 'dashed' }}>☼ Luz (cancelar carta)</Btn>
+    </motion.div>
+  );
+}
+
+function OrdersBar({ state, me, room }: { state: State; me: P; room: Room }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!state.orders) return; const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, [state.orders]);
+  const o = state.orders;
+  const left = o ? Math.max(0, o.until - now) : 0;
+  const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+  return (
+    <AnimatePresence>
+      {o && (
+        <motion.div className="panel dark orders" initial={{ y: 140 }} animate={{ y: 0 }} exit={{ y: 160 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>
+          <div style={{ flex: 1 }}>
+            <div className="eyebrow" style={{ fontSize: 10 }}>A tus órdenes</div>
+            <div style={{ fontSize: 13, fontWeight: 700, marginTop: 2 }}>
+              {o.by === me ? `${state.players[other(me)]!.name} cumple todo lo que pidas` : `Cumplí todo lo que pida ${state.players[o.by]!.name}`}
+            </div>
+          </div>
+          <span className="t">{left > 0 ? `${mm}:${String(ss).padStart(2, '0')}` : '¡Tiempo!'}</span>
+          {o.by === me && <Btn small onClick={() => room.dispatch({ type: 'endOrders' })}>Listo</Btn>}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* =================== FINAL =================== */
+export function Final({ state, me, room, onLeave }: { state: State; me: P; room: Room; onLeave: () => void }) {
+  const w = state.winner!;
+  const winner = state.players[w]!;
+  const iWon = w === me;
+  const [chosen, setChosen] = useState<number | null>(null);
+  const blob = useMemo(() => blobPath(77, 50, 50, 44, 0.2, 12), []);
+  return (
+    <div className="col center-v" style={{ alignItems: 'center' }}>
+      <motion.div style={{ position: 'relative', width: 260, height: 200, display: 'grid', placeItems: 'center' }} {...stagger(0)}>
+        <motion.svg viewBox="0 0 100 100" style={{ position: 'absolute', width: 260, height: 260, overflow: 'visible' }}
+          initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>
+          <path d={blob} fill="var(--ink)" />
+        </motion.svg>
+        <div style={{ position: 'relative', color: 'var(--paper)', textAlign: 'center' }}>
+          <div className="eyebrow">{iWon ? 'Ganaste' : 'Ganó'}</div>
+          <div className="display" style={{ fontSize: 46, lineHeight: 1 }}>{winner.name}</div>
+          <div style={{ fontWeight: 700, marginTop: 6 }}>{state.players[0]!.score} — {state.players[1]!.score}</div>
+        </div>
+      </motion.div>
+
+      {state.phase === 'deseo' ? (
+        iWon ? (
+          <>
+            <motion.h2 className="display center" style={{ fontSize: 30 }} {...stagger(1)}>Elegí tu Deseo</motion.h2>
+            <motion.div className="deseo-grid" {...stagger(2)}>
+              {DESEO.map((_, i) => (
+                <motion.button key={i} whileHover={{ y: -6, rotate: i % 2 ? 3 : -3 }} whileTap={{ scale: 0.9 }}
+                  initial={{ scale: 0, rotate: 40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.4 + i * 0.05 }}
+                  onClick={() => setChosen(i)}>
+                  <CardBack kind="deseo" style={{ boxShadow: 'var(--shadow-sm)' }} />
+                </motion.button>
+              ))}
+            </motion.div>
+            <motion.p className="center muted" {...stagger(3)}>Tocá una carta a ciegas, o espiá la lista:</motion.p>
+            <motion.div className="hand" style={{ justifyContent: 'flex-start' }} {...stagger(4)}>
+              {DESEO.map((d, i) => <button key={i} className="mini" style={{ flexBasis: 120 }} onClick={() => room.dispatch({ type: 'deseo', idx: i })}><span className="s">♥</span>{d.n}</button>)}
+            </motion.div>
+            <Modal open={chosen !== null} onClose={() => setChosen(null)}>
+              <p className="center" style={{ fontWeight: 700 }}>¿Te quedás con esta carta a ciegas?</p>
+              <div className="actions" style={{ marginTop: 14, maxWidth: 'none' }}>
+                <Btn onClick={() => setChosen(null)}>Otra</Btn>
+                <Btn kind="primary" onClick={() => { room.dispatch({ type: 'deseo', idx: chosen! }); setChosen(null); }}>Dar vuelta</Btn>
+              </div>
+            </Modal>
+          </>
+        ) : (
+          <motion.div className="center" style={{ fontWeight: 700, display: 'flex', gap: 10 }} {...stagger(1)}>{winner.name} está eligiendo su Deseo <Dots /></motion.div>
+        )
+      ) : (
+        <>
+          <motion.div style={{ perspective: 1000 }} initial={{ y: 200, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 160, damping: 16 }}>
+            <motion.div initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: 0.6, duration: 0.7 }} style={{ transformStyle: 'preserve-3d', position: 'relative' }}>
+              <div style={{ backfaceVisibility: 'hidden' }}><NamedCardView kind="deseo" idx={state.deseo!} className="final-card" /></div>
+              <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}><CardBack kind="deseo" /></div>
+            </motion.div>
+          </motion.div>
+          <motion.p className="center" style={{ fontWeight: 600 }} {...stagger(3)}>Se cumple esta noche o, como mucho, en 7 días.</motion.p>
+          <motion.div className="actions" {...stagger(4)}>
+            <Btn onClick={onLeave}>Salir</Btn>
+            <Btn kind="primary" onClick={() => room.dispatch({ type: 'rematch' })}>Revancha</Btn>
+          </motion.div>
+        </>
+      )}
+    </div>
+  );
+}

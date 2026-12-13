@@ -1,0 +1,326 @@
+import { CLARO, PENUMBRA, OSCURO, COMODIN, DESEO } from './cards';
+
+export type Level = 'claro' | 'penumbra' | 'oscuro';
+export type P = 0 | 1;
+export type Phase = 'lobby' | 'pacto' | 'quien' | 'turn' | 'card' | 'deseo' | 'final';
+
+export const LEVELS: Record<Level, { name: string; pts: number; tag: string; sym: string }> = {
+  claro: { name: 'Claro', pts: 1, tag: 'Suave', sym: '○' },
+  penumbra: { name: 'Penumbra', pts: 2, tag: 'Picante', sym: '◐' },
+  oscuro: { name: 'Oscuro', pts: 3, tag: '+18', sym: '●' },
+};
+export const DECK_TEXT = { claro: CLARO, penumbra: PENUMBRA, oscuro: OSCURO };
+export const WIN = 21;
+export const UNLOCK = 8;
+
+// Índices de comodines (ver cards.ts)
+export const C = { ROBO: 0, ESCUDO: 1, DELEGAR: 2, DOBLE: 3, ESPEJO: 4, PRENDA: 5, ORDENES: 6, APAGON: 7, MONEDA: 8 };
+
+export interface Player {
+  name: string;
+  score: number;
+  pases: number;
+  hand: number[];
+  accepted: boolean;
+  connected: boolean;
+}
+
+export interface Mods { double: boolean; delegate: boolean; mirror: boolean; blackout: boolean }
+
+export interface CurrentCard {
+  level: Level;
+  idx: number;
+  doer: P;       // quién la cumple
+  owner: P;      // de quién es el turno
+  mods: Mods;
+}
+
+export interface GameEvent {
+  id: number;
+  kind: 'score' | 'unlock' | 'coin' | 'comodin' | 'luz' | 'otra' | 'start' | 'pase' | 'reject' | 'draw' | 'deseo' | 'orders';
+  scores?: { p: P; delta: number }[];
+  text?: string;
+  coin?: 'cara' | 'ceca';
+  by?: P;
+}
+
+export interface State {
+  v: 1;
+  code: string;
+  phase: Phase;
+  players: [Player, Player | null];
+  turn: P;
+  decks: Record<Level | 'comodin', number[]>;
+  discard: Record<Level | 'comodin', number[]>;
+  unlocked: boolean;
+  card: CurrentCard | null;
+  mods: [Mods, Mods];
+  orders: { by: P; until: number } | null;
+  winner: P | null;
+  deseo: number | null;
+  event: GameEvent | null;
+  round: number;
+}
+
+export type Action =
+  | { type: 'accept' }
+  | { type: 'first'; p: P }
+  | { type: 'draw'; level: Level }
+  | { type: 'resolve'; how: 'done' | 'pase' | 'reject' | 'escudo' }
+  | { type: 'luz' }
+  | { type: 'otra' }
+  | { type: 'comodin'; id: number }
+  | { type: 'endOrders' }
+  | { type: 'deseo'; idx: number | 'random' }
+  | { type: 'rematch' };
+
+const noMods = (): Mods => ({ double: false, delegate: false, mirror: false, blackout: false });
+const other = (p: P): P => (p === 0 ? 1 : 0);
+
+function shuffle(n: number): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function newPlayer(name: string): Player {
+  return { name, score: 0, pases: 3, hand: [], accepted: false, connected: true };
+}
+
+function freshDecks() {
+  return {
+    decks: { claro: shuffle(CLARO.length), penumbra: shuffle(PENUMBRA.length), oscuro: shuffle(OSCURO.length), comodin: shuffle(COMODIN.length) },
+    discard: { claro: [], penumbra: [], oscuro: [], comodin: [] } as Record<Level | 'comodin', number[]>,
+  };
+}
+
+export function createState(code: string, hostName: string): State {
+  return {
+    v: 1, code, phase: 'lobby',
+    players: [newPlayer(hostName), null],
+    turn: 0, ...freshDecks(), unlocked: false, card: null,
+    mods: [noMods(), noMods()], orders: null, winner: null, deseo: null, event: null, round: 0,
+  };
+}
+
+let evId = Date.now();
+const ev = (e: Omit<GameEvent, 'id'>): GameEvent => ({ id: ++evId, ...e });
+
+function drawFrom(s: State, deck: Level | 'comodin'): number {
+  if (s.decks[deck].length === 0) {
+    const d = s.discard[deck];
+    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    s.decks[deck] = d; s.discard[deck] = [];
+  }
+  return s.decks[deck].pop()!;
+}
+
+function addScore(s: State, list: { p: P; delta: number }[]) {
+  for (const { p, delta } of list) {
+    const pl = s.players[p]!;
+    pl.score = Math.max(0, pl.score + delta);
+  }
+}
+
+function startGame(s: State) {
+  s.players.forEach((pl) => { if (pl) { pl.score = 0; pl.pases = 3; pl.hand = []; } });
+  Object.assign(s, freshDecks());
+  s.players[0]!.hand.push(drawFrom(s, 'comodin'));
+  s.players[1]!.hand.push(drawFrom(s, 'comodin'));
+  s.unlocked = false; s.card = null; s.mods = [noMods(), noMods()]; s.orders = null;
+  s.winner = null; s.deseo = null; s.round = 0;
+}
+
+/** Revisa desbloqueo y victoria. Devuelve true si terminó la partida. */
+function afterScore(s: State): boolean {
+  const a = s.players[0]!.score, b = s.players[1]!.score;
+  if (a >= WIN || b >= WIN) {
+    s.winner = a === b ? s.turn : a > b ? 0 : 1;
+    s.phase = 'deseo';
+    s.card = null;
+    s.orders = null;
+    return true;
+  }
+  return false;
+}
+
+function maybeUnlock(s: State, prev: GameEvent): GameEvent {
+  if (!s.unlocked && Math.max(s.players[0]!.score, s.players[1]!.score) >= UNLOCK) {
+    s.unlocked = true;
+    return ev({ ...prev, kind: 'unlock', text: prev.text });
+  }
+  return prev;
+}
+
+function endTurn(s: State) {
+  if (s.card) s.discard[s.card.level].push(s.card.idx);
+  s.card = null;
+  s.turn = other(s.turn);
+  s.round++;
+  s.phase = 'turn';
+}
+
+/** Aplica una acción hecha por el jugador `by`. Devuelve el nuevo estado o null si no es válida. */
+export function apply(prev: State, a: Action, by: P): State | null {
+  const s: State = structuredClone(prev);
+  const me = s.players[by];
+  const opp = s.players[other(by)];
+  if (!me) return null;
+
+  switch (a.type) {
+    case 'accept': {
+      if (s.phase !== 'pacto') return null;
+      me.accepted = true;
+      if (opp?.accepted) s.phase = 'quien';
+      return s;
+    }
+    case 'first': {
+      if (s.phase !== 'quien') return null;
+      startGame(s);
+      s.turn = a.p;
+      s.phase = 'turn';
+      s.event = ev({ kind: 'start', by: a.p });
+      return s;
+    }
+    case 'draw': {
+      if (s.phase !== 'turn' || s.turn !== by || s.orders) return null;
+      if (a.level === 'oscuro' && !s.unlocked) return null;
+      const mods = s.mods[by];
+      s.mods[by] = noMods();
+      s.card = { level: a.level, idx: drawFrom(s, a.level), owner: by, doer: mods.delegate ? other(by) : by, mods };
+      s.phase = 'card';
+      s.event = ev({ kind: 'draw', by });
+      return s;
+    }
+    case 'resolve': {
+      const c = s.card;
+      if (s.phase !== 'card' || !c || c.doer !== by) return null;
+      const doer = s.players[c.doer]!;
+      const pts = (LEVELS[c.level].pts + (c.mods.blackout ? 1 : 0)) * (c.mods.double ? 2 : 1);
+      let e: GameEvent;
+      if (a.how === 'done') {
+        const list: { p: P; delta: number }[] = [{ p: c.owner, delta: pts }];
+        if (c.mods.mirror) list.push({ p: other(c.owner), delta: LEVELS[c.level].pts });
+        addScore(s, list);
+        let text: string | undefined;
+        if (c.level === 'oscuro') {
+          s.players[c.owner]!.hand.push(drawFrom(s, 'comodin'));
+          text = `${s.players[c.owner]!.name} robó un comodín`;
+        }
+        e = ev({ kind: 'score', scores: list, text, by });
+      } else if (a.how === 'pase') {
+        if (doer.pases <= 0) return null;
+        doer.pases--;
+        e = ev({ kind: 'pase', by, text: `${doer.name} usó un Pase` });
+      } else if (a.how === 'escudo') {
+        const i = doer.hand.indexOf(C.ESCUDO);
+        if (i < 0) return null;
+        doer.hand.splice(i, 1);
+        s.discard.comodin.push(C.ESCUDO);
+        e = ev({ kind: 'comodin', by, text: `${doer.name} se cubrió con el Escudo` });
+      } else {
+        const to = other(c.doer);
+        const list = [{ p: to, delta: LEVELS[c.level].pts }];
+        addScore(s, list);
+        e = ev({ kind: 'score', scores: list, by, text: `${doer.name} rechazó la carta` });
+      }
+      if (afterScore(s)) { s.event = e; return s; }
+      s.event = maybeUnlock(s, e);
+      endTurn(s);
+      return s;
+    }
+    case 'luz': {
+      if (s.phase !== 'card' || !s.card) return null;
+      s.discard[s.card.level].push(s.card.idx);
+      s.mods[s.card.owner] = s.card.mods; // los modificadores no se pierden
+      s.card = null;
+      s.phase = 'turn';
+      s.event = ev({ kind: 'luz', by, text: `${me.name} dijo «Luz»` });
+      return s;
+    }
+    case 'otra': {
+      const c = s.card;
+      if (s.phase !== 'card' || !c || c.doer === by) return null;
+      if (DECK_TEXT[c.level][c.idx].k !== 'V') return null;
+      s.discard[c.level].push(c.idx);
+      c.idx = drawFrom(s, c.level);
+      s.event = ev({ kind: 'otra', by, text: `${me.name} no te cree: otra carta` });
+      return s;
+    }
+    case 'comodin': {
+      if (s.phase !== 'turn' || s.turn !== by || s.orders) return null;
+      const i = me.hand.indexOf(a.id);
+      if (i < 0 || a.id === C.ESCUDO) return null;
+      me.hand.splice(i, 1);
+      s.discard.comodin.push(a.id);
+      const m = s.mods[by];
+      const name = COMODIN[a.id].n;
+      let e: GameEvent = ev({ kind: 'comodin', by, text: `${me.name} jugó ${name}` });
+      switch (a.id) {
+        case C.ROBO: {
+          const take = Math.min(2, opp!.score);
+          const list = [{ p: by, delta: take }, { p: other(by), delta: -take }];
+          addScore(s, list);
+          e = ev({ kind: 'score', scores: list, by, text: `${me.name} robó ${take} puntos` });
+          break;
+        }
+        case C.DELEGAR: m.delegate = true; break;
+        case C.DOBLE: m.double = true; break;
+        case C.ESPEJO: m.mirror = true; break;
+        case C.APAGON: m.blackout = true; break;
+        case C.PRENDA: {
+          const list = [{ p: 0 as P, delta: 1 }, { p: 1 as P, delta: 1 }];
+          addScore(s, list);
+          e = ev({ kind: 'score', scores: list, by, text: 'Prenda en juego: los dos se quitan una' });
+          break;
+        }
+        case C.ORDENES: {
+          s.orders = { by, until: Date.now() + 3 * 60 * 1000 };
+          e = ev({ kind: 'orders', by, text: `${opp!.name} queda a las órdenes de ${me.name}` });
+          break;
+        }
+        case C.MONEDA: {
+          const cara = Math.random() < 0.5;
+          const list = [{ p: cara ? by : other(by), delta: 3 }];
+          addScore(s, list);
+          e = ev({ kind: 'coin', coin: cara ? 'cara' : 'ceca', scores: list, by });
+          break;
+        }
+      }
+      if (afterScore(s)) { s.event = e; return s; }
+      s.event = maybeUnlock(s, e);
+      return s;
+    }
+    case 'endOrders': {
+      if (!s.orders) return null;
+      s.orders = null;
+      return s;
+    }
+    case 'deseo': {
+      if (s.phase !== 'deseo' || s.winner !== by) return null;
+      s.deseo = a.idx === 'random' ? Math.floor(Math.random() * DESEO.length) : a.idx;
+      s.phase = 'final';
+      s.event = ev({ kind: 'deseo', by });
+      return s;
+    }
+    case 'rematch': {
+      if (s.phase !== 'final') return null;
+      s.phase = 'quien';
+      s.card = null;
+      return s;
+    }
+  }
+  return null;
+}
+
+/** Qué pantalla corresponde a cada fase. */
+export function screenOf(s: State | null): string {
+  if (!s) return 'home';
+  if (s.phase === 'lobby') return 'lobby';
+  if (s.phase === 'pacto' || s.phase === 'quien') return 'pacto';
+  if (s.phase === 'deseo' || s.phase === 'final') return 'final';
+  return 'game';
+}
