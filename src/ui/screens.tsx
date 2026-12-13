@@ -428,24 +428,52 @@ function PlayerPanel({ state, p, me, online, local }: { state: State; p: P; me: 
 function CardOverlay({ state, me, room, local }: { state: State; me: P; room: GameRoom; local: boolean }) {
   const c = state.card;
   const splash = useMemo(() => blobPath(c ? c.idx + 30 : 1, 50, 50, 46, 0.22, 11), [c?.idx]);
+  const splashB = useMemo(() => blobPath(c ? c.idx + 77 : 2, 50, 50, 47, 0.26, 11), [c?.idx]);
+  if (!c) return <AnimatePresence />;
+  const pts = (LEVELS[c.level].pts + (c.mods.blackout ? 1 : 0)) * (c.mods.double ? 2 : 1);
+  // Cuanto más vale la carta, más se destaca: 0 = Claro, 1 = Penumbra, 2 = Oscura (o cualquier carta de 4+ puntos)
+  const tier = c.level === 'oscuro' || pts >= 4 ? 2 : c.level === 'penumbra' ? 1 : 0;
+  const dark = tier === 2 || c.mods.blackout;
   return (
     <AnimatePresence>
-      {state.phase === 'card' && c && (
-        <motion.div className={`overlay ${c.mods.blackout ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
+      {state.phase === 'card' && (
+        <motion.div className={`overlay tier-${tier} ${dark ? 'blackout' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { delay: 0.15 } }}>
+          {tier === 2 && <OscuroFx seed={c.idx} />}
+          {tier > 0 && (
+            <motion.div className={`value-stamp t${tier}`} key={'stamp' + c.level + c.idx}
+              initial={{ scale: 3, rotate: -25, opacity: 0 }} animate={{ scale: 1, rotate: -4, opacity: 1 }}
+              transition={{ delay: tier === 2 ? 1.15 : 0.5, type: 'spring', stiffness: 520, damping: 16 }}
+              data-tip={tier === 2 ? 'La carta que más vale. Si la cumplís, sumás todo esto.' : 'Carta picante: vale el doble que una Clara.'}>
+              <span className="vs-sym">{LEVELS[c.level].sym}</span>
+              <span className="vs-name">{tier === 2 ? (c.level === 'oscuro' ? 'Carta oscura' : 'Carta de alto valor') : 'Penumbra'}</span>
+              <span className="vs-pts">{pts} {pts === 1 ? 'punto' : 'puntos'}{c.mods.double ? ' · ×2' : ''}</span>
+            </motion.div>
+          )}
           <div className="who">Carta de {state.players[c.owner]!.name}</div>
           <div style={{ position: 'relative' }}>
             <motion.svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: '-18%', width: '136%', height: '136%', overflow: 'visible', zIndex: 0 }}
-              initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ delay: 0.1, duration: 0.4 }}>
-              <path d={splash} fill={c.mods.blackout ? 'var(--paper)' : 'var(--ink)'} opacity={c.mods.blackout ? 0.08 : 1} />
+              initial={{ scale: 0, rotate: -30 }} animate={tier === 2 ? { scale: [1, 1.07, 1, 1.04, 1], rotate: 0 } : { scale: 1, rotate: 0 }}
+              exit={{ scale: 0 }}
+              transition={tier === 2 ? { scale: { duration: 1.0, repeat: Infinity, delay: 1.3 }, rotate: { duration: 0.4 } } : { delay: 0.1, duration: 0.4 }}>
+              {tier === 2 ? (
+                <>
+                  <path d={splashB} fill="none" stroke="var(--paper)" strokeWidth={1.4} opacity={0.55} transform="rotate(12 50 50) scale(1.08) translate(-3.7 -3.7)" />
+                  <path d={splash} fill="var(--ink)" stroke="var(--paper)" strokeWidth={2.2} />
+                </>
+              ) : (
+                <path d={splash} fill={c.mods.blackout ? 'var(--paper)' : 'var(--ink)'} opacity={c.mods.blackout ? 0.08 : 1} />
+              )}
             </motion.svg>
             <motion.div key={c.level + c.idx} style={{ perspective: 1200, position: 'relative', zIndex: 1 }}
               initial={{ y: 260, rotate: -14, scale: 0.6 }} animate={{ y: 0, rotate: c.idx % 2 ? 1.5 : -1.5, scale: 1 }}
               exit={{ y: -320, rotate: 18, opacity: 0, transition: { duration: 0.35 } }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
               <motion.div style={{ transformStyle: 'preserve-3d', position: 'relative' }}
-                initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: 0.25, duration: 0.6, ease: [0.5, 0, 0.2, 1] }}>
-                <div style={{ backfaceVisibility: 'hidden' }}>
-                  <LevelCardView level={c.level} idx={c.idx} className="big-card" extra={c.mods.blackout ? 1 : 0} />
-                </div>
+                initial={{ rotateY: 180 }} animate={{ rotateY: 0 }} transition={{ delay: tier === 2 ? 0.3 : 0.25, duration: tier === 2 ? 0.9 : 0.6, ease: [0.5, 0, 0.2, 1] }}>
+                <motion.div style={{ backfaceVisibility: 'hidden' }}
+                  animate={tier === 2 ? { rotate: [0, -0.8, 0.6, -0.4, 0], x: [0, -1.5, 1.5, -1, 0] } : undefined}
+                  transition={tier === 2 ? { duration: 0.35, repeat: Infinity, repeatDelay: 0.65, delay: 1.3 } : undefined}>
+                  <LevelCardView level={c.level} idx={c.idx} className={`big-card ${tier === 2 ? 'glow' : ''}`} extra={c.mods.blackout ? 1 : 0} />
+                </motion.div>
                 <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
                   <CardBack kind={c.level} style={{ borderRadius: 18 }} />
                 </div>
@@ -457,6 +485,27 @@ function CardOverlay({ state, me, room, local }: { state: State; me: P; room: Ga
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Efectos de fondo de la carta Oscura: destello inicial, ceniza que sube y gotas de tinta que caen. */
+function OscuroFx({ seed }: { seed: number }) {
+  const parts = useMemo(() => Array.from({ length: 22 }, (_, i) => {
+    const r = Math.sin(seed * 31 + i * 97) * 10000;
+    const f = r - Math.floor(r);
+    const g = (Math.sin(seed * 7 + i * 13) + 1) / 2;
+    return { x: f * 100, size: 2 + g * 5, dur: 5 + g * 6, delay: f * 5, drift: (g - 0.5) * 60 };
+  }), [seed]);
+  return (
+    <div className="oscuro-fx" aria-hidden>
+      <motion.div className="oscuro-flash" initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 0.9, 0] }} transition={{ duration: 1.5, times: [0, 0.74, 0.78, 1] }} />
+      <motion.div className="oscuro-vignette" animate={{ opacity: [0.75, 1, 0.75] }} transition={{ duration: 1.0, repeat: Infinity, delay: 1.3 }} />
+      {parts.map((p, i) => (
+        <motion.span key={i} className="ash" style={{ left: `${p.x}%`, width: p.size, height: p.size }}
+          initial={{ y: '105vh', opacity: 0 }} animate={{ y: '-10vh', x: p.drift, opacity: [0, 0.8, 0.8, 0] }}
+          transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'linear' }} />
+      ))}
+    </div>
   );
 }
 

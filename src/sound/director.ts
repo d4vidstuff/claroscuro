@@ -38,7 +38,7 @@ export function useGameSounds(state: State | null, me: P | null) {
   useEffect(() => {
     const p = prev.current;
     prev.current = state;
-    if (!state) return;
+    if (!state) { sfx.stopOscuro(); return; }
     if (!p) { heardEvent.current = state.event?.id ?? null; heardRuleta.current = state.ruleta?.n ?? null; return; }
 
     // Entró la pareja
@@ -54,6 +54,10 @@ export function useGameSounds(state: State | null, me: P | null) {
       setTimeout(() => sfx.flip(), 330);
       if (c.mods.blackout && p.phase !== 'card') setTimeout(() => sfx.switchOff(), 150);
     }
+
+    // Mientras haya una carta Oscura en juego: latido y drone de fondo
+    if (state.phase === 'card' && c?.level === 'oscuro') sfx.startOscuro();
+    else sfx.stopOscuro();
 
     // Ronda comodín: giro con tics sincronizados
     const r = state.ruleta;

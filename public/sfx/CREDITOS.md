@@ -2,7 +2,8 @@
 
 Todos los sonidos de Claroscuro parten de muestras con licencia **CC0 (dominio público)**
 publicadas en OpenGameArt.org. Se mezclaron y procesaron para el juego (cambios de tono y
-velocidad, filtros, reverb y capas); el script está en `tools/sfx/build_sfx.py`.
+velocidad, filtros, reverb y capas) y cada sonido tiene 5 variantes que se alternan al azar;
+el script está en `tools/sfx/build_sfx.py` y `tools/sfx/manifest.py` nivela el volumen de las variantes.
 CC0 no exige atribución, pero acá va igual, con agradecimiento:
 
 | Fuente | Autor | Usado en |
@@ -15,7 +16,10 @@ CC0 no exige atribución, pero acá va igual, con agradecimiento:
 | [Evil laughter](https://opengameart.org/content/evil-laughter) | qubodup | gran risa al cumplir Oscuro |
 | [Rain + Long Thunder](https://opengameart.org/content/rain-long-thunder) | WuxiaScrub | truenos |
 | [String and piano horror stings](https://opengameart.org/node/143241) | congusbongus | cuerdas y piano dramáticos al sacar carta |
-| [Horror SFX](https://opengameart.org/content/horror-sfx) | TinyWorlds | drone de «se abre la oscuridad» |
+| [Evil Laugh 2](https://opengameart.org/node/129475) | AntumDeluge | variantes de risas |
+| [Sinister Laugh](https://opengameart.org/content/sinister-laugh) | WeaponGuy | variantes de risas |
+| [Witch Cackle](https://opengameart.org/content/witch-cackle) | AntumDeluge | risitas y ecos |
+| [Horror SFX](https://opengameart.org/content/horror-sfx) | TinyWorlds | drones de «se abre la oscuridad» y de la carta Oscura en juego |
 | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | telón de tinta, pase, látigo |
 | [Thwack sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge (Jordan Irwin) | golpes graves tipo timbal, látigo |
 | [Pleasing Bell Sound Effect](https://opengameart.org/content/pleasing-bell-sound-effect) | Spring Spring | campanas de «Luz», comodines y deseos |

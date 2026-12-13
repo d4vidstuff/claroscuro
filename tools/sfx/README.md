@@ -7,6 +7,7 @@ los `.zip` y corré:
 ```bash
 pip install librosa soundfile scipy numpy
 python3 build_sfx.py <carpeta-con-las-muestras> ../../public/sfx
+python3 manifest.py ../../public/sfx
 ```
 
 Necesita `ffmpeg` para exportar a MP3.

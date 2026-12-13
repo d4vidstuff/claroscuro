@@ -128,147 +128,201 @@ def export(name, y, gain_db=0.0, mono=False):
     print(f'{name:16s} {(y.shape[-1]) / SR:5.2f}s')
 
 
-# ------------------------------------------------------------------ interfaz
-click = load('click_001.ogg')
-export('click', filt(click, 'lowpass', 7000), -2, mono=True)
+# =====================================================================
+#  VARIACIONES: cada sonido se exporta 5 veces (nombre_1 … nombre_5),
+#  con muestras de origen, tonos, ritmos y reverb distintos.
+# =====================================================================
+N = 5
+R = np.random.default_rng(2026)
 
-tick = load('tick_004.ogg')
-export('tick', tick, -3, mono=True)
+def V(name, fn, gain=0.0, mono=False, n=N):
+    for i in range(n):
+        export(f'{name}_{i + 1}', fn(i), gain, mono)
 
-export('question', verb(load('question_001.ogg'), 0.8, 0.25), -1)
+def pick(lst, i):
+    return lst[i % len(lst)]
 
-# Telón de tinta: espadazos estirados y bajados = un "fwoosh" espeso, con cola de reverb
-sw = load('swish-9.wav')
-whoosh = filt(rate(stretch(sw, 1.8), 0.6), 'lowpass', 3500)
-rise = whoosh[::-1].copy()
-ink = mix([(fade(rise, 0.05, 0.02), 0.0, 0.8), (fade(whoosh, 0.002, 0.2), len(rise) / SR - 0.03, 1.0),
-           (boom(0.35), len(rise) / SR - 0.02, 0.35)])
-export('ink', verb(ink.mean(0), 1.2, 0.35, 3000), -3)
+def boomv(i, base=0.28):
+    srcs = ['thwack-02.wav', 'thwack-03.wav', 'thwack-05.wav', 'thwack-02.wav', 'thwack-08.wav']
+    return boom(base * (0.9 + 0.05 * (i % 4)), pick(srcs, i))
 
-# Pasar el dispositivo (modo local) / pase
-swish = filt(rate(stretch(load('swish-4.wav'), 2.2), 0.8), 'lowpass', 5000)
-export('swish', verb(fade(swish, 0.01, 0.1), 0.7, 0.25), -4)
-export('pase', mix([(verb(swish, 0.7, 0.2), 0, 1.0), (stereo(load('card-shove-2.ogg')), 0.05, 0.8)]), -3)
-
-# ------------------------------------------------------------------ cartas
-export('flip', load('card-place-1.ogg'), -3, mono=True)
-
-slide = load('card-slide-1.ogg')
 bell = load('pleasing-bell.wav')
+chips = [load(f'chips-stack-{k}.ogg') for k in range(1, 7)]
+thunder_offsets = [21.2, 25.2, 28.6, 32.0, 35.4]
+def thunder(i, dur=5.0):
+    return norm(load('rain-thunder.ogg', thunder_offsets[i % 5], dur))
+piano_full = load('piano_sting.wav', 0, 6)
+abyss_full = load('abyss_0.ogg')
+laughs = {
+    'antum': filt(trim(load('laugh-evil-1_0.ogg')), 'highpass', 110),
+    'antum2': filt(trim(load('evil_laugh_02.flac')), 'highpass', 110),
+    'qubo': filt(trim(load('qubodupevillaughter.flac')), 'highpass', 90),
+    'weapon': filt(trim(load('evil_laugh3.mp3')), 'highpass', 110),
+    'witch': filt(trim(load('witch_cackle-1_0.ogg')), 'highpass', 150),
+}
 
-# Claro: carta que se desliza + campanita suave con mucho aire
-claro = mix([(stereo(slide), 0, 0.9), (verb(pshift(bell, -3), 2.2, 0.45), 0.12, 0.6)])
-export('draw_claro', claro, -3)
+# ----------------------------------------------------------- interfaz
+V('click', lambda i: filt(load(f'click_00{i + 1}.ogg'), 'lowpass', 7000), -2, mono=True)
+V('tick', lambda i: rate(load(pick(['tick_001.ogg', 'tick_002.ogg', 'tick_004.ogg'], i)), [1, 1, 1, 0.85, 1.15][i]), -3, mono=True)
+V('question', lambda i: verb(rate(load(f'question_00{i % 4 + 1}.ogg'), [1, 1, 1, 1, 0.85][i]), 0.8, 0.25), -1)
 
-# Penumbra: carta + dos golpes graves (dun-dun) + cuerdas del "abismo" que crecen
-abyss = fade(load('abyss_0.ogg', 0, 3.4), 0.3, 1.2)
-pen = mix([(stereo(load('card-slide-2.ogg')), 0, 0.8),
-           (verb(boom(0.3), 1.6, 0.35), 0.10, 0.9),
-           (verb(boom(0.26), 1.6, 0.35), 0.48, 1.0),
-           (verb(abyss, 1.8, 0.3), 0.40, 0.75)])
-export('draw_penumbra', pen, -1)
+def ink_v(i):
+    sw = load(pick(['swish-9.wav', 'swish-7.wav', 'swish-3.wav', 'swish-6.wav', 'swish-4.wav'], i))
+    whoosh = filt(rate(stretch(sw, 1.6 + 0.15 * i), 0.55 + 0.04 * i), 'lowpass', 3000 + 300 * i)
+    rise = whoosh[::-1].copy()
+    m = mix([(fade(rise, 0.05, 0.02), 0, 0.8), (fade(whoosh, 0.002, 0.2), len(rise) / SR - 0.03, 1.0),
+             (boomv(i, 0.35), len(rise) / SR - 0.02, 0.35)])
+    return verb(m.mean(0), 1.1, 0.35, 3000)
+V('ink', ink_v, -3)
 
-# Oscuro: DUN... DUN... DUUUN con piano grave y retumbe de trueno
-piano = fade(load('piano_sting.wav', 0, 4.5), 0.003, 1.8)
-thunder = load('rain-thunder.ogg', 21.2, 5.0)
-rumble = fade(filt(thunder, 'lowpass', 700), 0.05, 2.5)
-osc = mix([(stereo(load('card-shove-1.ogg')), 0, 0.7),
-           (verb(boom(0.27), 2.2, 0.4), 0.30, 1.0),
-           (verb(boom(0.25), 2.2, 0.4), 0.72, 1.0),
-           (verb(boom(0.2), 2.6, 0.45), 1.16, 1.2),
-           (verb(pshift(piano, -5), 2.6, 0.35), 1.16, 1.0),
-           (stereo(rumble), 1.10, 0.8)])
-export('draw_oscuro', osc, 0)
+def swish_v(i):
+    sw = load(pick(['swish-2.wav', 'swish-4.wav', 'swish-5.wav', 'swish-8.wav', 'swish-10.wav'], i))
+    return verb(fade(filt(rate(stretch(sw, 2.0 + 0.2 * i), 0.75 + 0.05 * i), 'lowpass', 5000), 0.01, 0.1), 0.7, 0.25)
+V('swish', swish_v, -4)
+V('pase', lambda i: mix([(swish_v(i), 0, 1.0), (stereo(load(f'card-shove-{i % 4 + 1}.ogg')), 0.05, 0.8)]), -3)
+V('flip', lambda i: load(pick(['card-place-1.ogg', 'card-place-2.ogg', 'card-place-3.ogg', 'card-place-4.ogg', 'card-slide-3.ogg'], i)), -3, mono=True)
 
-# ------------------------------------------------------------------ cumplir
-chips = [load(f'chips-stack-{i}.ogg') for i in range(1, 7)]
-steel_up = load('jingles_STEEL10.ogg')
-export('done_claro', mix([(verb(steel_up, 1.0, 0.25), 0, 0.9), (stereo(chips[0]), 0.05, 0.7)]), -2)
+# ----------------------------------------------------------- sacar carta
+def draw_claro(i):
+    st = [-3, -5, 0, 2, -7][i]
+    return mix([(stereo(load(f'card-slide-{i + 1}.ogg')), 0, 0.9),
+                (verb(pshift(bell, st), 2.2, 0.45), 0.12, 0.6, [0, -0.3, 0.3, 0, 0.2][i]),
+                (verb(pshift(bell, st + 7), 2.2, 0.5), 0.22, 0.25 if i % 2 else 0, 0.4)])
+V('draw_claro', draw_claro, -3)
 
-# Penumbra: pizzicato pícaro en menor + risita malvada
-pizz = load('jingles_PIZZA02.ogg')
-laugh1 = filt(trim(load('laugh-evil-1_0.ogg')), 'highpass', 110)
-pen_done = mix([(verb(rate(pizz, 0.9), 1.2, 0.3), 0, 0.9),
-                (verb(pshift(laugh1, -2), 1.6, 0.35), 0.55, 1.0),
-                (stereo(chips[1]), 0.1, 0.5)])
-export('done_penumbra', pen_done, -1)
+def draw_pen(i):
+    off = [0, 0.9, 1.8, 2.7, 3.6][i]
+    ab = fade(abyss_full[int(off * SR): int((off + 3.4) * SR)], 0.3, 1.2)
+    gap = [0.38, 0.32, 0.45, 0.28, 0.4][i]
+    return mix([(stereo(load(f'card-slide-{i + 4}.ogg')), 0, 0.8),
+                (verb(boomv(i, 0.3), 1.6, 0.35), 0.10, 0.9),
+                (verb(boomv(i + 1, 0.26), 1.6, 0.35), 0.10 + gap, 1.0),
+                (verb(pshift(ab, [0, -2, 1, -3, -1][i]), 1.8, 0.3), 0.40, 0.75)])
+V('draw_penumbra', draw_pen, -1)
 
-# Oscuro: trueno, golpe y la gran risa malvada (más grave y lenta)
-laugh_big = trim(load('qubodupevillaughter.flac'))
-deep = filt(rate(laugh_big, 0.84), 'highpass', 90)
-osc_done = mix([(stereo(fade(filt(thunder, 'lowpass', 1500), 0.01, 2.5))[:, : int(4.5 * SR)], 0, 0.9),
-                (verb(boom(0.2), 2.6, 0.45), 0.0, 1.0),
-                (verb(deep, 2.4, 0.42, 3500), 0.35, 1.25),
-                (verb(pshift(piano[: int(2.5 * SR)], -10), 2.4, 0.4), 0.0, 0.5)])
-export('done_oscuro', osc_done, 0)
+def draw_osc(i):
+    rhythms = [[0.30, 0.72, 1.16], [0.30, 0.62, 0.94, 1.30], [0.28, 0.58, 1.20], [0.30, 0.55, 0.80, 1.25], [0.35, 0.80, 1.25]]
+    depths = [[0.27, 0.25, 0.2], [0.3, 0.28, 0.26, 0.19], [0.26, 0.26, 0.18], [0.3, 0.29, 0.27, 0.2], [0.25, 0.22, 0.17]]
+    hits = rhythms[i]
+    parts = [(stereo(load(f'card-shove-{i % 4 + 1}.ogg')), 0, 0.7)]
+    for k, (t, d) in enumerate(zip(hits, depths[i])):
+        parts.append((verb(boomv(i + k, d / 0.28 * 0.28), 2.2, 0.4), t, 1.0 + 0.1 * (k == len(hits) - 1)))
+    last = hits[-1]
+    piano = fade(piano_full[: int(4.5 * SR)], 0.003, 1.8)
+    parts += [(verb(pshift(piano, [-5, -7, -3, -8, -6][i]), 2.6, 0.35), last, 1.0),
+              (stereo(fade(filt(thunder(i), 'lowpass', 700), 0.05, 2.5)), last - 0.06, 0.8)]
+    if i in (2, 4):  # dos variantes con un susurro de drone de terror
+        parts.append((verb(fade(filt(load('horror_effect2.wav', 2 + i, 3), 'lowpass', 1800), 0.4, 1.2), 2.0, 0.3), 0.0, 0.35))
+    return mix(parts)
+V('draw_oscuro', draw_osc, 0)
 
-# Rechazar: saxo que se cae, lento y triste
-sad = rate(load('jingles_SAX07.ogg'), 0.78)
-export('reject', verb(sad, 1.4, 0.3), -2)
+# ----------------------------------------------------------- cumplir
+pos_jingles = ['jingles_STEEL10.ogg', 'jingles_STEEL15.ogg', 'jingles_SAX10.ogg', 'jingles_PIZZA15.ogg', 'jingles_NES08.ogg']
+V('done_claro', lambda i: mix([(verb(load(pos_jingles[i]), 1.0, 0.25), 0, 0.9), (stereo(chips[i]), 0.05, 0.7)]), -2)
 
-# ------------------------------------------------------------------ especiales
-glass = load('glass_001.ogg')
-luz = mix([(verb(bell, 2.6, 0.5, 9000), 0, 1.0),
-           (verb(pshift(bell, 12), 2.6, 0.5, 9000), 0.07, 0.6, 0.4),
-           (verb(pshift(bell, 7), 2.6, 0.5, 9000), 0.14, 0.5, -0.4),
-           (verb(glass, 1.6, 0.4, 9000), 0.02, 0.4)])
-export('luz', luz, -2)
+def done_pen(i):
+    pizz = load(pick(['jingles_PIZZA02.ogg', 'jingles_PIZZA06.ogg', 'jingles_PIZZA12.ogg', 'jingles_PIZZA13.ogg', 'jingles_NES12.ogg'], i))
+    lg = [pshift(laughs['antum'], -2), pshift(laughs['antum2'], -3), rate(laughs['witch'], 0.78),
+          pshift(laughs['weapon'], -2), rate(laughs['qubo'][: int(2.2 * SR)], 1.05)][i]
+    return mix([(verb(rate(pizz, 0.9), 1.2, 0.3), 0, 0.9),
+                (verb(lg, 1.6, 0.35), [0.55, 0.5, 0.6, 0.45, 0.5][i], 1.0),
+                (stereo(chips[(i + 1) % 6]), 0.1, 0.5)])
+V('done_penumbra', done_pen, -1)
 
-maxi = load('maximize_003.ogg')
-magic = mix([(verb(maxi, 1.4, 0.4, 9000), 0, 0.8),
-             (verb(pshift(bell, 19), 1.6, 0.5, 9000), 0.05, 0.4, 0.5),
-             (verb(pshift(bell, 24), 1.6, 0.5, 9000), 0.13, 0.35, -0.5),
-             (verb(pshift(bell, 14), 1.6, 0.5, 9000), 0.21, 0.3, 0.2)])
-export('magic', magic, -3)
+def done_osc(i):
+    lg = [rate(laughs['qubo'], 0.84), rate(laughs['antum'], 0.7), rate(laughs['weapon'], 0.72),
+          rate(laughs['antum2'], 0.68), rate(laughs['qubo'], 0.76)][i]
+    lg = filt(lg, 'highpass', 80)
+    th = fade(filt(thunder(i + 1), 'lowpass', 1500), 0.01, 2.5)[: int(4.5 * SR)]
+    parts = [(stereo(th), 0, 0.9), (verb(boomv(i, 0.2), 2.6, 0.45), 0.0, 1.0),
+             (verb(lg, 2.4, 0.42, 3500), [0.35, 0.3, 0.4, 0.3, 0.45][i], 1.25),
+             (verb(pshift(piano_full[: int(2.5 * SR)], [-10, -12, -8, -11, -9][i]), 2.4, 0.4), 0.0, 0.5)]
+    if i in (1, 3):  # eco de una segunda risa más lejana
+        parts.append((verb(pshift(laughs['witch'], -5), 2.8, 0.6, 2500), 1.8, 0.35, 0.6))
+    return mix(parts)
+V('done_oscuro', done_osc, 0)
 
-export('sneak', verb(rate(load('jingles_PIZZA05.ogg'), 0.85), 1.0, 0.25), -2)
+sad = ['jingles_SAX07.ogg', 'jingles_SAX05.ogg', 'jingles_SAX01.ogg', 'jingles_STEEL12.ogg', 'jingles_SAX14.ogg']
+V('reject', lambda i: verb(rate(load(sad[i]), [0.78, 0.7, 0.8, 0.85, 0.75][i]), 1.4, 0.3), -2)
 
-crack = load('thwack-07.wav')
-whip = mix([(fade(filt(rate(stretch(load('swish-7.wav'), 2), 1.2), 'highpass', 500), 0.03, 0.01), 0, 0.8),
-            (stereo(crack), 0.17, 1.0)])
-export('whip', verb(whip.mean(0), 0.6, 0.2), -2)
+# ----------------------------------------------------------- especiales
+def luz_v(i):
+    iv = [[12, 7], [12, 4], [7, 16], [5, 12], [19, 12]][i]
+    return mix([(verb(pshift(bell, [0, 2, -2, 3, 0][i]), 2.6, 0.5, 9000), 0, 1.0),
+                (verb(pshift(bell, iv[0]), 2.6, 0.5, 9000), 0.07, 0.6, 0.4),
+                (verb(pshift(bell, iv[1]), 2.6, 0.5, 9000), 0.14, 0.5, -0.4),
+                (verb(load(f'glass_00{i + 1}.ogg'), 1.6, 0.4, 9000), 0.02, 0.4)])
+V('luz', luz_v, -2)
 
-sw2 = load('switch_002.ogg')
-export('switch_off', mix([(stereo(sw2), 0, 1.0), (verb(boom(0.18), 1.6, 0.4), 0.05, 0.6)]), -3)
+def magic_v(i):
+    mx = load(f'maximize_00{[3, 1, 5, 7, 9][i]}.ogg')
+    iv = [[19, 24, 14], [12, 19, 16], [24, 19, 12], [14, 21, 26], [16, 23, 19]][i]
+    return mix([(verb(mx, 1.4, 0.4, 9000), 0, 0.8)] +
+               [(verb(pshift(bell, s), 1.6, 0.5, 9000), 0.05 + 0.08 * k, 0.4 - 0.05 * k, [0.5, -0.5, 0.2][k]) for k, s in enumerate(iv)])
+V('magic', magic_v, -3)
 
-coins = load('handleCoins.ogg')
-spin = mix([(stereo(coins), 0, 0.8)] + [(stereo(load(f'chips-collide-{1 + i % 4}.ogg')), 0.25 + i * 0.22 * (1 - i * 0.05), 0.5 - i * 0.04) for i in range(7)])
-export('coin_spin', spin, -3)
-export('coin_win', verb(load('jingles_STEEL15.ogg'), 1.2, 0.3), -2)
-export('coin_lose', verb(rate(load('jingles_STEEL16.ogg'), 0.9), 1.2, 0.3), -2)
+V('sneak', lambda i: verb(rate(load(pick(['jingles_PIZZA05.ogg', 'jingles_PIZZA16.ogg', 'jingles_PIZZA01.ogg', 'jingles_PIZZA14.ogg', 'jingles_PIZZA11.ogg'], i)), 0.85), 1.0, 0.25), -2)
 
-export('score', stereo(chips[2]), -4)
-export('score_neg', verb(rate(load('drop_002.ogg'), 0.7), 0.6, 0.2), -4)
+def whip_v(i):
+    sw = load(pick(['swish-7.wav', 'swish-9.wav', 'swish-1.wav', 'swish-6.wav', 'swish-3.wav'], i))
+    crack = load(pick(['thwack-07.wav', 'thwack-04.wav', 'thwack-06.wav', 'thwack-09.wav', 'thwack-10.wav'], i))
+    m = mix([(fade(filt(rate(stretch(sw, 2), 1.1 + 0.05 * i), 'highpass', 500), 0.03, 0.01), 0, 0.8), (stereo(crack), 0.17, 1.0)])
+    return verb(m.mean(0), 0.6, 0.2)
+V('whip', whip_v, -2)
+V('switch_off', lambda i: mix([(stereo(load(f'switch_00{i + 1}.ogg')), 0, 1.0), (verb(boomv(i, 0.18), 1.6, 0.4), 0.05, 0.6)]), -3)
 
-doorbell = mix([(verb(load('confirmation_001.ogg'), 1.4, 0.35), 0, 1.0), (verb(pshift(bell, -5), 1.8, 0.4), 0.18, 0.6)])
-export('doorbell', doorbell, -2)
+def coin_spin(i):
+    coins = load('handleCoins.ogg' if i % 2 == 0 else 'handleCoins2.ogg')
+    return mix([(stereo(coins), 0, 0.8)] + [(stereo(load(f'chips-collide-{1 + (i + k) % 4}.ogg')), 0.25 + k * 0.22 * (1 - k * 0.05), 0.5 - k * 0.04, (k % 3 - 1) * 0.3) for k in range(6 + i % 2)])
+V('coin_spin', coin_spin, -3)
+V('coin_win', lambda i: verb(load(pick(['jingles_STEEL15.ogg', 'jingles_SAX15.ogg', 'jingles_NES09.ogg', 'jingles_PIZZA10.ogg', 'jingles_STEEL10.ogg'], i)), 1.2, 0.3), -2)
+V('coin_lose', lambda i: verb(rate(load(pick(['jingles_STEEL16.ogg', 'jingles_SAX05.ogg', 'jingles_NES15.ogg', 'jingles_PIZZA16.ogg', 'jingles_SAX11.ogg'], i)), 0.9), 1.2, 0.3), -2)
 
-stamp = mix([(stereo(rate(load('bookPlace1.ogg'), 0.8)), 0, 1.0), (verb(boom(0.4), 0.8, 0.25), 0, 0.7)])
-export('stamp', stamp, -2)
+V('score', lambda i: stereo(chips[i]), -4)
+V('score_neg', lambda i: verb(rate(load(f'drop_00{i % 4 + 1}.ogg'), [0.7, 0.7, 0.7, 0.7, 0.6][i]), 0.6, 0.2), -4)
+V('doorbell', lambda i: mix([(verb(load(f'confirmation_00{i % 4 + 1}.ogg'), 1.4, 0.35), 0, 1.0), (verb(pshift(bell, [-5, -3, -7, 0, -9][i]), 1.8, 0.4), 0.18, 0.6)]), -2)
+V('stamp', lambda i: mix([(stereo(rate(load(f'bookPlace{i % 3 + 1}.ogg'), 0.8)), 0, 1.0), (verb(boomv(i, 0.4), 0.8, 0.25), 0, 0.7)]), -2)
 
-# Ruleta: golpe final con fichas
-hit = load('jingles_HIT09.ogg')
-export('ruleta_result', mix([(verb(hit, 1.4, 0.35), 0, 1.0), (stereo(chips[3]), 0.02, 0.6)]), -2)
-export('ruleta_roll', fade(load('dice-shake-1.ogg'), 0.01, 0.1), -6, mono=True)
+hits = ['jingles_HIT09.ogg', 'jingles_HIT04.ogg', 'jingles_HIT06.ogg', 'jingles_HIT01.ogg', 'jingles_HIT14.ogg']
+V('ruleta_result', lambda i: mix([(verb(load(hits[i]), 1.4, 0.35), 0, 1.0), (stereo(chips[(i + 3) % 6]), 0.02, 0.6)]), -2)
+V('ruleta_roll', lambda i: fade(rate(load(f'dice-shake-{i % 3 + 1}.ogg'), [1, 1, 1, 0.9, 1.1][i]), 0.01, 0.1), -6, mono=True)
 
-# Se abre la oscuridad: trueno entero, gong grave y drone de terror
-drone = fade(filt(load('horror_effect1.wav', 0.0, 3.6), 'lowpass', 2500), 0.6, 1.5)
-gong = rate(load('bong_001.ogg'), 0.25)
-unlock = mix([(stereo(fade(thunder, 0.01, 2.5)), 0, 1.0),
-              (verb(boom(0.18), 3.0, 0.5), 0.05, 1.1),
-              (verb(filt(gong, 'lowpass', 1200), 3.0, 0.55), 0.6, 0.9),
-              (verb(drone, 2.4, 0.35), 0.4, 0.55),
-              (verb(pshift(laugh1, -7), 2.8, 0.5, 3000), 1.6, 0.55)])
-export('unlock', unlock, 0)
+def unlock_v(i):
+    th = fade(thunder(i, 5.5), 0.01, 2.5)
+    drone = fade(filt(load(pick(['horror_effect1.wav', 'horror_effect2.wav'], i), 4.0 * i, 3.6), 'lowpass', 2500), 0.6, 1.5)
+    gong = filt(rate(load('bong_001.ogg'), [0.25, 0.22, 0.28, 0.2, 0.24][i]), 'lowpass', 1200)
+    lg = [pshift(laughs['antum'], -7), pshift(laughs['antum2'], -8), rate(laughs['weapon'], 0.6), rate(laughs['qubo'][: int(2.5 * SR)], 0.65), rate(laughs['witch'], 0.55)][i]
+    return mix([(stereo(th), 0, 1.0), (verb(boomv(i, 0.18), 3.0, 0.5), 0.05, 1.1),
+                (verb(gong, 3.0, 0.55), 0.6, 0.9), (verb(drone, 2.4, 0.35), 0.4, 0.55),
+                (verb(filt(lg, 'highpass', 90), 2.8, 0.5, 3000), 1.6, 0.55)])
+V('unlock', unlock_v, 0)
 
-# Victoria: fichas cayendo + saxo triunfal + golpe orquestal
-cascade = [(stereo(chips[i % 6]), i * 0.09, 0.55, (i % 3 - 1) * 0.5) for i in range(10)]
-win = mix(cascade + [(verb(load('jingles_SAX10.ogg'), 1.4, 0.3), 0.85, 1.0),
-                     (verb(load('jingles_SAX16.ogg'), 1.6, 0.35), 0.85 + 0.62, 1.0),
-                     (verb(hit, 2.0, 0.4), 0.85 + 0.62 + 0.42, 0.9),
-                     (verb(boom(0.3), 2.0, 0.4), 0.85 + 0.62 + 0.42, 0.8)])
-export('win', win, 0)
+def win_v(i):
+    seqs = [['jingles_SAX10.ogg', 'jingles_SAX16.ogg'], ['jingles_SAX15.ogg', 'jingles_SAX02.ogg'], ['jingles_STEEL10.ogg', 'jingles_STEEL15.ogg'],
+            ['jingles_SAX08.ogg', 'jingles_SAX10.ogg'], ['jingles_PIZZA10.ogg', 'jingles_SAX16.ogg']]
+    a, b = load(seqs[i][0]), load(seqs[i][1])
+    t1 = 0.85; t2 = t1 + len(trim(a)) / SR - 0.05; t3 = t2 + len(trim(b)) / SR - 0.08
+    cascade = [(stereo(chips[(k + i) % 6]), k * 0.09, 0.55, (k % 3 - 1) * 0.5) for k in range(10)]
+    return mix(cascade + [(verb(a, 1.4, 0.3), t1, 1.0), (verb(b, 1.6, 0.35), t2, 1.0),
+                          (verb(load(hits[i]), 2.0, 0.4), t3, 0.9), (verb(boomv(i, 0.3), 2.0, 0.4), t3, 0.8)])
+V('win', win_v, 0)
 
-deseo = mix([(verb(maxi, 1.6, 0.4, 9000), 0, 0.7), (verb(bell, 2.4, 0.5, 9000), 0.1, 0.9),
-             (verb(load('jingles_SAX15.ogg'), 1.8, 0.4), 0.35, 0.9)])
-export('deseo', deseo, -2)
+deseo_j = ['jingles_SAX15.ogg', 'jingles_SAX10.ogg', 'jingles_STEEL15.ogg', 'jingles_PIZZA15.ogg', 'jingles_SAX16.ogg']
+V('deseo', lambda i: mix([(verb(load(f'maximize_00{i + 1}.ogg'), 1.6, 0.4, 9000), 0, 0.7),
+                          (verb(pshift(bell, [0, 2, -3, 5, -1][i]), 2.4, 0.5, 9000), 0.1, 0.9),
+                          (verb(load(deseo_j[i]), 1.8, 0.4), 0.35, 0.9)]), -2)
+
+# ----------------------------------------------------------- carta Oscura activa
+# Latido: "lub-dub" grave con reverb, cinco versiones para alternar.
+def heartbeat(i):
+    lub = boomv(i, [0.24, 0.22, 0.26, 0.23, 0.25][i])
+    dub = boomv(i + 2, [0.3, 0.28, 0.32, 0.29, 0.31][i])
+    return verb(mix([(stereo(lub), 0, 1.0), (stereo(dub), 0.24 + 0.02 * (i % 3), 0.75)]).mean(0), 1.2, 0.3, 1500)
+V('heartbeat', heartbeat, -2)
+
+# Drone de fondo largo con entrada y salida suaves (se reengancha en el juego).
+def drone_v(i):
+    d = load(pick(['horror_effect1.wav', 'horror_effect2.wav'], i), 2.0 + 3.0 * i, 9.0)
+    d = filt(filt(d, 'lowpass', 900), 'highpass', 40)
+    return verb(fade(d, 1.5, 2.5), 2.5, 0.35, 1500)
+V('drone', drone_v, -8)
