@@ -9,14 +9,14 @@ Dos formas de jugar:
 
 ## Cómo se juega
 
-- Tres mazos de 36 cartas: **○ Claro** (suave, 1 punto), **◐ Penumbra** (picante, 2) y **● Oscuro** (+18, 3). Más 9 comodines y 15 Deseos.
+- Tres mazos de 66 cartas: **○ Claro** (suave, 1 punto), **◐ Penumbra** (picante, 2) y **● Oscuro** (+18, 3). Más 9 comodines y 15 Deseos.
 - En tu turno elegís un mazo y cumplís la carta. Si no querés, usás un **Pase** (3 por jugador) o la rechazás y tu pareja suma los puntos.
 - El mazo Oscuro se abre cuando alguien llega a **8 puntos**.
 - **Ronda comodín:** al empezar y cada 3 rondas, una ruleta gira sola para cada jugador y le da un **Comodín**.
 - Gana quien llegue primero a **21** y elige un **Deseo**.
 - Palabra de seguridad: **«Luz»**. Cualquiera la toca y la carta se cancela, sin perder puntos.
 - **Con o sin alcohol** (se elige al crear la sala): con alcohol, cada 2 rondas gira la ruleta del shot.
-- **Expansión «Sos mía/o…»** (opcional, solo parejas): 18 cartas rosas de pose con temporizador, mezcladas en el mazo Oscuro (3 puntos).
+- **Expansión «Sos mía/o…»** (opcional, solo parejas): 48 cartas rosas de pose con temporizador, mezcladas en el mazo Oscuro (3 puntos).
 - **Barajar:** los mazos se arrastran de un lado a otro; deslizando uno hacia arriba se saca carta.
 - **Ver el mazo:** desde el inicio o la partida, las cartas en 3 columnas, con las que ya salieron y las de expansiones bloqueadas.
 
